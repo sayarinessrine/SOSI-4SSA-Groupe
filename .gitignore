@@ -1,0 +1,8 @@
+
+# IDE files
+.idea/
+Backend/.idea/
+*.iml
+
+# Maven build outputs
+target/
