@@ -1,0 +1,100 @@
+# SOSI - docker-compose (version de test : ma partie + infrastructure)
+# Dossiers attendus a cote de ce fichier :
+#   ./eureka-server   ./api-gateway   ./cycle-service   (chacun avec son Dockerfile)
+#   ./keycloak/import/sosi-realm.json   (export du realm sosi)
+
+services:
+
+  eureka-server:
+    build: ./eureka-server
+    image: sosi/eureka:1.0
+    container_name: eureka
+    ports:
+      - "8761:8761"
+
+  mysqldb:
+    image: mysql:8.0
+    container_name: mysqldb
+    ports:
+      - "3307:3306"          # 3307 sur le PC pour ne pas gener le MySQL local
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5673:5672"          # 5673 / 15673 sur le PC pour ne pas gener le RabbitMQ local
+      - "15673:15672"
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: keycloak
+    restart: always
+    command: start-dev --http-port=8180 --import-realm
+    environment:
+      - KC_BOOTSTRAP_ADMIN_USERNAME=admin
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
+      - KC_HOSTNAME_STRICT=false
+    ports:
+      - "8180:8180"
+    volumes:
+      - ./keycloak/import:/opt/keycloak/data/import
+
+  cycle-service:
+    build: ./cycle-service
+    image: sosi/cycle-service:1.0
+    container_name: cycle-service
+    ports:
+      - "8091:8091"
+    restart: on-failure
+    depends_on:
+      - eureka-server
+      - mysqldb
+      - rabbitmq
+    environment:
+      - EUREKA_URL=http://eureka-server:8761/eureka/
+      - DB_HOST=mysqldb
+      - DB_PORT=3306
+      - DB_NAME=cycle_db
+      - DB_USER=root
+      - DB_PASSWORD=root
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_PORT=5672
+
+  api-gateway:
+    build: ./api-gateway
+    image: sosi/api-gateway:1.0
+    container_name: api-gateway
+    ports:
+      - "8087:8087"
+    restart: on-failure
+    depends_on:
+      - eureka-server
+      - keycloak
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - JWK_SET_URI=http://keycloak:8180/realms/sosi/protocol/openid-connect/certs
+
+  # ---- Services des amis : a decommenter quand chacun a son Dockerfile ----
+  # treatments-service:
+  #   build: ./treatments-service          # Dockerfile Java 17
+  #   image: sosi/treatments:1.0
+  #   container_name: treatments
+  #   ports: ["8086:8086"]
+  #   restart: on-failure
+  #   depends_on: [eureka-server]
+  #   environment:
+  #     - SERVER_PORT=8086
+  #     - EUREKA_ENABLED=true
+  #     - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+  #
+  # aide-don-service, medical-services-service, community-service :
+  #   meme principe (build, ports, EUREKA, base de donnees : nom du service Compose, pas localhost)
+
+volumes:
+  mysql_data:
