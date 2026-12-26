@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Wellness Service (XAMPP MySQL)" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <module name="SOSI-4SSA-Groupe" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.sosi.bienetre.BienEtreServiceApplication" />
+    <option name="VM_PARAMETERS" value="-Dspring.profiles.active=mysql" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/Backend/SpringBoot/Wellness-Service" />
+    <method v="2">
+      <option name="Make" />
+    </method>
+  </configuration>
+</component>

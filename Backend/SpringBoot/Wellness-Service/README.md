@@ -52,7 +52,7 @@ La version du modèle (`regles-v1`) est enregistrée avec chaque analyse, pour p
 ## Lancer
 **Depuis IntelliJ** (MySQL de XAMPP, SDK Java 17) : lancer `BienEtreServiceApplication`.
 Le profil `mysql` est utilisé par défaut, sans Keycloak, RabbitMQ ni Eureka. La base est créée automatiquement.
-Le port MySQL par défaut est `3308`. Si votre MySQL est sur `3306`, ajoutez la variable d'environnement `MYSQL_PORT=3306`.
+Le port MySQL par défaut est `3306` (XAMPP). Si votre MySQL utilise un autre port, ajustez `MYSQL_PORT`.
 En local, l'en-tête `X-User-Id` simule l'utilisateur connecté.
 
 **Avec Docker** (PostgreSQL + RabbitMQ inclus) :

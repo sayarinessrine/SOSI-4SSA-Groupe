@@ -72,7 +72,7 @@ SOSI/
 │       ├── Docker/
 │       └── Kubernetes/
 │
-├── Frontend/
+├── Frontend/                 # Interface web Symfony 6.4 (bien-être)
 │
 ├── Documentation/
 │   ├── Presentation/

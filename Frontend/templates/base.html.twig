@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}SOSI Bien-être{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    {% block stylesheets %}{{ importmap('app') }}{% endblock %}
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="{{ path('app_home') }}"><span class="brand-mark">s</span><span>SOSI <small>BIEN-ÊTRE</small></span></a>
+    <nav><a href="{{ path('app_home') }}">Tableau de bord</a><a href="{{ path('app_questionnaire') }}">Questionnaire</a><a href="{{ path('app_history') }}">Historique</a></nav>
+    <span class="profile-chip"><span class="online-dot"></span> Mon espace</span>
+</header>
+<main class="page-shell">
+    {% for type, messages in app.flashes %}{% for message in messages %}<div class="flash flash-{{ type }}">{{ message }}</div>{% endfor %}{% endfor %}
+    {% block body %}{% endblock %}
+</main>
+<footer class="footer">SOSI · Prendre soin de soi, un jour à la fois.</footer>
+</body>
+</html>

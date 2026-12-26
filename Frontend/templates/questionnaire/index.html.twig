@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+{% block title %}Questionnaire · SOSI Bien-être{% endblock %}
+{% block body %}
+<div class="narrow-shell"><a class="back-link" href="{{ path('app_home') }}">← Retour au tableau de bord</a><p class="eyebrow">QUESTIONNAIRE DE BIEN-ÊTRE</p><h1>Comment allez-vous ces derniers temps ?</h1><p class="lede">Répondez selon ce que vous avez ressenti récemment. Vos réponses sont privées et servent à votre suivi personnel.</p>
+{{ form_start(form, {attr: {class: 'questionnaire-form'}}) }}
+<section class="panel form-panel"><div class="panel-heading"><div><p class="eyebrow">VOTRE PROFIL</p><h2>Quelques repères</h2></div><span class="optional-label">Facultatif</span></div><div class="profile-fields">{{ form_row(form.age) }}{{ form_row(form.gender) }}</div></section>
+{% set groups = [
+    {title: 'Ressenti & symptômes', intro: 'Évaluez les sensations et difficultés vécues.', fields: ['stressExperience','anxietyTension','sleepProblems','restlessness','headaches','irritability','concentrationProblems','sadnessLowMood','healthIssues','lonelinessIsolation']},
+    {title: 'Votre environnement', intro: 'Évaluez les pressions autour de vous.', fields: ['academicOverload','peerCompetition','relationshipStress','workEnvironment','lackRelaxationTime','homeEnvironment','classAttendance','weightChanges']}
+] %}
+{% for group in groups %}<section class="panel form-panel"><div class="panel-heading"><div><p class="eyebrow">ÉTAPE {{ loop.index }} / 2</p><h2>{{ group.title }}</h2><p class="muted">{{ group.intro }}</p></div></div><div class="question-list">{% for field in group.fields %}<div class="question-row">{{ form_row(attribute(form, field)) }}</div>{% endfor %}</div></section>{% endfor %}
+<div class="form-actions"><span class="muted">Échelle de 1 (jamais) à 5 (très souvent)</span><button class="button button-primary" type="submit">Analyser mes réponses <span>→</span></button></div>
+{{ form_end(form) }}</div>
+{% endblock %}
