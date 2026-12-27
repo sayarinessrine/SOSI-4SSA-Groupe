@@ -1,4 +1,4 @@
-# SOSI - docker-compose complet (13 conteneurs). Images du Docker Hub (nessrinesa), pas de build.
+# SOSI - docker-compose complet (14 conteneurs). Images du Docker Hub (nessrinesa), pas de build.
 # Lancer : docker compose up -d   |   Arreter : docker compose down
 # Le realm Keycloak "sosi" est importe automatiquement depuis ./keycloak/sosi-realm.json
 
@@ -8,6 +8,16 @@ services:
     container_name: eureka
     ports:
     - 8761:8761
+  config-server:
+    image: nessrinesa/sosi-config-server:1.0
+    container_name: config-server
+    ports:
+    - 8888:8888
+    restart: on-failure
+    depends_on:
+    - eureka-server
+    environment:
+    - EUREKA_URL=http://eureka-server:8761/eureka/
   mysqldb:
     image: mysql:8.0
     container_name: mysqldb
@@ -46,10 +56,12 @@ services:
     restart: on-failure
     depends_on:
     - eureka-server
+    - config-server
     - mysqldb
     - rabbitmq
     environment:
     - EUREKA_URL=http://eureka-server:8761/eureka/
+    - CONFIG_SERVER_URL=http://config-server:8888
     - DB_HOST=mysqldb
     - DB_PORT=3306
     - DB_NAME=cycle_db

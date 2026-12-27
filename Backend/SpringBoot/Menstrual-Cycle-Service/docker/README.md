@@ -1,7 +1,7 @@
 # SOSI - Lancer toute l'application avec Docker
 
-Ce dossier contient le `docker-compose.yml` qui lance les **13 conteneurs** du projet SOSI
-(5 microservices, Eureka, API Gateway, Keycloak, RabbitMQ et les bases de donnees).
+Ce dossier contient le `docker-compose.yml` qui lance les **14 conteneurs** du projet SOSI
+(5 microservices, Eureka, Config Server, API Gateway, Keycloak, RabbitMQ et les bases de donnees).
 Les images de nos services sont sur Docker Hub (espace `nessrinesa`), donc aucun build n'est necessaire.
 
 ## Demarrer
@@ -24,6 +24,7 @@ Arreter : `docker compose down` (les donnees des bases sont gardees dans les vol
 | Conteneur | Role | Port (hote) | Base de donnees |
 |---|---|---|---|
 | eureka | annuaire des services | 8761 | - |
+| config-server | configuration centralisee (fichiers dans `Backend/SpringBoot/Config-Server`) | 8888 | - |
 | api-gateway | point d'entree unique, verifie le token | 8087 | - |
 | keycloak | utilisateurs, roles, tokens | 8180 | interne |
 | cycle-service | cycles, prediction, symptomes | 8091 | MySQL `cycle_db` |
@@ -70,6 +71,15 @@ Exemple de corps pour `POST /api/cycles` :
 { "utilisatriceId": 1, "dateDebutM": "2026-12-01", "datefinM": "2026-12-05" }
 ```
 
+## Config Server
+
+Le Config Server (port 8888, profil `native`) distribue la configuration des services depuis ses fichiers
+`src/main/resources/config/<nom-du-service>.properties`. Le service Cycle le contacte au demarrage grace a
+`spring.config.import=optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}`.
+
+- Voir la configuration servie : http://localhost:8888/cycle-service/default
+- Preuve cote service : http://localhost:8091/actuator/info (affiche `config-source: config-server`)
+
 ## Communication entre services
 
 - Synchrone (OpenFeign) : `GET /api/symptomes/centres` fait appeler le service Aide/Don par le service Cycle.
@@ -90,7 +100,7 @@ Corps de test : `{"cycleId":1,"type":"Douleur","intensite":9,"dateObservation":"
 
 ## Images Docker Hub
 
-`nessrinesa/sosi-eureka`, `sosi-api-gateway`, `sosi-cycle-service`, `sosi-medical`, `sosi-treatments`,
+`nessrinesa/sosi-eureka`, `sosi-config-server`, `sosi-api-gateway`, `sosi-cycle-service`, `sosi-medical`, `sosi-treatments`,
 `sosi-aide-don`, `sosi-community` (tag `1.0`). Chaque image est construite avec le Dockerfile du service
 (build en deux etapes : Maven puis un JRE leger).
 
