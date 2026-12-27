@@ -1,35 +1,33 @@
-# Frontend SOSI Bien-être
+# SOSI Bien-être — Frontend Angular
 
-Interface web développée avec Symfony 6.4 et Twig. Elle consomme le microservice Spring Boot `wellness-service` via HTTP côté serveur PHP.
+Interface web Angular 21 qui consomme l’API Spring Boot `wellness-service`.
 
 ## Fonctionnalités
 
-- Tableau de bord avec dernière analyse, score et tendance.
+- Tableau de bord, dernière analyse et tendance du stress.
 - Questionnaire de bien-être à 18 indicateurs notés de 1 à 5.
 - Historique et détail des analyses.
-- Messages d’erreur si le backend est arrêté ou inaccessible.
+- Messages de connexion si l’API est indisponible.
 
-## Démarrer en local
+## Démarrage local
 
 1. Démarrer MySQL dans XAMPP.
-2. Lancer `Wellness-Service` dans IntelliJ avec la configuration **Wellness Service (XAMPP MySQL)**.
+2. Lancer `Wellness-Service` avec la configuration IntelliJ **Wellness Service (XAMPP MySQL)**.
 3. Dans `Frontend/`, lancer :
 
 ```powershell
-symfony server:start
+npm install
+npm start
 ```
 
-4. Ouvrir l’URL indiquée par Symfony CLI (habituellement `https://127.0.0.1:8000`).
+4. Ouvrir `http://localhost:4200`.
 
-Le frontend utilise les variables suivantes dans `.env` :
+Le serveur Angular utilise `proxy.conf.json` pour transmettre `/api` à `http://localhost:8086`. Le client envoie `X-User-Id: utilisateur-test`, accepté avec le profil local `mysql` du backend.
 
-```dotenv
-WELLNESS_API_URL=http://localhost:8086
-WELLNESS_API_USER_ID=utilisateur-test
+## Construction
+
+```powershell
+npm run build
 ```
 
-En environnement local, le profil MySQL désactive Keycloak et le backend accepte `X-User-Id`. Pour tester un autre utilisateur, changer `WELLNESS_API_USER_ID` dans `.env.local`.
-
-## API utilisée
-
-Le frontend appelle les routes `/api/bien-etre` du microservice : analyses personnelles, évolution, questionnaire et détail d’analyse. Il n’accède pas directement à MySQL.
+En production, configurez un proxy web pour envoyer les routes `/api` vers le backend et remplacez l’identifiant de démonstration par l’identité authentifiée de l’utilisateur.

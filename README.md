@@ -25,6 +25,7 @@ Le backend repose sur une architecture microservices. Chaque service possède un
 Les principaux éléments de l'architecture sont :
 
 - **Microservices Spring Boot :** gestion des fonctionnalités métier.
+- **Frontend Angular :** interface web qui consomme les API des microservices.
 - **Microservice commun Symfony :** service commun développé avec Symfony.
 - **API Gateway :** point d'entrée unique pour les requêtes du frontend.
 - **Eureka :** découverte et enregistrement des services.
@@ -38,6 +39,7 @@ Les communications entre les services peuvent être synchrones (REST) ou asynchr
 | Technologie | Utilisation |
 |---|---|
 | Spring Boot | Développement des microservices métier |
+| Angular | Interface web SOSI |
 | Symfony | Développement du microservice commun |
 | PostgreSQL / MongoDB | Gestion des données |
 | Docker | Conteneurisation |
@@ -72,7 +74,7 @@ SOSI/
 │       ├── Docker/
 │       └── Kubernetes/
 │
-├── Frontend/                 # Interface web Symfony 6.4 (bien-être)
+├── Frontend/                 # Interface web Angular 21 (bien-être)
 │
 ├── Documentation/
 │   ├── Presentation/
