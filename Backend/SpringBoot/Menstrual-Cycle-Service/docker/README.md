@@ -74,11 +74,17 @@ Exemple de corps pour `POST /api/cycles` :
 ## Config Server
 
 Le Config Server (port 8888, profil `native`) distribue la configuration des services depuis ses fichiers
-`src/main/resources/config/<nom-du-service>.properties`. Le service Cycle le contacte au demarrage grace a
-`spring.config.import=optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}`.
+`src/main/resources/config/<nom-du-service>.properties` (un fichier par service : `cycle-service`, `gateway`,
+`aide-don-service`, `community-service`, `medical-services-service`, `treatments-medications-service`).
+
+Chaque service le contacte au demarrage. Le service Cycle utilise
+`spring.config.import=optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}` dans son
+`application.properties`. Dans le compose, les autres services recoivent la meme adresse par la variable
+d'environnement `SPRING_CONFIG_IMPORT`. Tous ont la dependance `spring-cloud-starter-config`.
 
 - Voir la configuration servie : http://localhost:8888/cycle-service/default
-- Preuve cote service : http://localhost:8091/actuator/info (affiche `config-source: config-server`)
+- Preuve cote service : `docker logs cycle-service` contient `Located environment: name=cycle-service`
+- Preuve cote service Cycle : http://localhost:8091/actuator/info (affiche `config-source: config-server`)
 
 ## Communication entre services
 

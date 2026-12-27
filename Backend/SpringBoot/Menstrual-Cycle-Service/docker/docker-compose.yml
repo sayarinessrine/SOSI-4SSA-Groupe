@@ -76,9 +76,11 @@ services:
     - 8087:8087
     restart: on-failure
     depends_on:
+    - config-server
     - eureka-server
     - keycloak
     environment:
+    - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8888
     - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
     - JWK_SET_URI=http://keycloak:8180/realms/sosi/protocol/openid-connect/certs
   postgres:
@@ -95,9 +97,11 @@ services:
     - 8086:8086
     restart: on-failure
     depends_on:
+    - config-server
     - eureka-server
     - postgres
     environment:
+    - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8888
     - SERVER_PORT=8086
     - DB_HOST=postgres
     - EUREKA_ENABLED=true
@@ -117,9 +121,11 @@ services:
     - 8084:8084
     restart: on-failure
     depends_on:
+    - config-server
     - eureka-server
     - postgres-aide
     environment:
+    - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8888
     - SPRING_PROFILES_ACTIVE=prod
     - SERVER_PORT=8084
     - DB_URL=jdbc:postgresql://postgres-aide:5432/sosi_aide_don
@@ -136,10 +142,12 @@ services:
     - 8085:8085
     restart: on-failure
     depends_on:
+    - config-server
     - eureka-server
     - mysqldb
     - rabbitmq
     environment:
+    - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8888
     - SERVER_PORT=8085
     - MYSQL_URL=jdbc:mysql://mysqldb:3306/medical_services_db?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&createDatabaseIfNotExist=true
     - MYSQL_USER=root
@@ -161,9 +169,11 @@ services:
     - 8089:8089
     restart: on-failure
     depends_on:
+    - config-server
     - eureka-server
     - mongodb
     environment:
+    - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8888
     - SERVER_PORT=8089
     - MONGODB_URI=mongodb://mongodb:27017/communauty
     - EUREKA_URL=http://eureka-server:8761/eureka/
