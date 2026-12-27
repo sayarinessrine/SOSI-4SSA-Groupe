@@ -177,6 +177,15 @@ services:
     - SERVER_PORT=8089
     - MONGODB_URI=mongodb://mongodb:27017/communauty
     - EUREKA_URL=http://eureka-server:8761/eureka/
+  frontend-cycle:
+    image: nessrinesa/sosi-frontend-cycle:1.0
+    container_name: frontend-cycle
+    ports:
+    - 4200:80
+    restart: on-failure
+    depends_on:
+    - api-gateway
+    - keycloak
 volumes:
   mysql_data: null
   mongo_data: null
