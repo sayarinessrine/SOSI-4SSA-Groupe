@@ -102,3 +102,13 @@ Les prochaines étapes comprennent :
 ---
 
 **Projet académique – ESPRIT – Année universitaire 2026/2027**
+
+## Service bien-être Symfony + Angular
+
+Une nouvelle version du service de bien-être est disponible dans cette branche :
+
+- Backend Symfony 6.4 : `Backend/Symfony/Wellness-Service`
+- Frontend Angular : `Frontend/Wellness-Frontend`
+
+Le backend utilise MySQL/MariaDB de XAMPP. Consultez les README de chaque application pour la configuration et les commandes de démarrage.
+
