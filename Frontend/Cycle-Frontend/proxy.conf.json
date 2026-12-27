@@ -1,0 +1,14 @@
+{
+  "/gateway": {
+    "target": "http://localhost:8087",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/gateway": "" }
+  },
+  "/auth": {
+    "target": "http://localhost:8180",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/auth": "" }
+  }
+}
