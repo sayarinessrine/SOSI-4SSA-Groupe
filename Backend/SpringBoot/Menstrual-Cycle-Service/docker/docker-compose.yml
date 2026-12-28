@@ -216,6 +216,15 @@ services:
     depends_on:
       - api-gateway
       - keycloak
+  frontend-medical:
+    image: nessrinesa/sosi-frontend-medical:1.0
+    container_name: frontend-medical
+    ports:
+      - "4202:80"
+    restart: on-failure
+    depends_on:
+      - api-gateway
+      - keycloak
 volumes:
   mysql_data: null
   mongo_data: null
