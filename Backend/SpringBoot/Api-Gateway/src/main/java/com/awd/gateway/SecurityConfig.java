@@ -26,6 +26,8 @@ public class SecurityConfig {
                         .pathMatchers("/eureka/**").permitAll()
                         // Service bien-etre : un utilisateur peut remplir son questionnaire et supprimer SES analyses
                         .pathMatchers("/api/bien-etre/**").hasAnyRole("user", "admin")
+                        // Service medical : un utilisateur peut prendre et annuler ses rendez-vous
+                        .pathMatchers("/api/rendez-vous/**").hasAnyRole("user", "admin")
                         .pathMatchers(HttpMethod.GET, "/api/**").hasAnyRole("user", "admin")
                         .pathMatchers("/api/**").hasRole("admin")
                         .anyExchange().authenticated())
