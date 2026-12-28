@@ -186,6 +186,37 @@ services:
     depends_on:
     - api-gateway
     - keycloak
+  mysql-bien-etre:
+    image: mysql:8.0
+    container_name: mysql-bien-etre
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_DATABASE=sosi_bien_etre
+    volumes:
+      - mysql_bien_etre_data:/var/lib/mysql
+  wellness-symfony:
+    image: nessrinesa/sosi-wellness-symfony:1.0
+    container_name: wellness-symfony
+    ports:
+      - "8088:8000"
+    restart: on-failure
+    depends_on:
+      - mysql-bien-etre
+    environment:
+      - APP_ENV=prod
+      - APP_SECRET=sosi-demo-secret
+      - DATABASE_URL=mysql://root:root@mysql-bien-etre:3306/sosi_bien_etre?serverVersion=8.0.32&charset=utf8mb4
+  frontend-wellness:
+    image: nessrinesa/sosi-frontend-wellness:1.0
+    container_name: frontend-wellness
+    ports:
+      - "4201:80"
+    restart: on-failure
+    depends_on:
+      - api-gateway
+      - keycloak
 volumes:
   mysql_data: null
   mongo_data: null
+  mysql_bien_etre_data:
