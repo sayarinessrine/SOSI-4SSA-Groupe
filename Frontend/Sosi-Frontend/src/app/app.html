@@ -1,0 +1,46 @@
+<header class="top">
+  <a class="brand" routerLink="/">
+    <h1>SOSI</h1>
+    <p>Santé et bien-être · front unique, appels par l'API Gateway</p>
+  </a>
+  @if (auth.token()) {
+    <div class="user">
+      <span class="chip">{{ auth.username() }}</span>
+      @if (auth.isAdmin()) { <span class="chip role">admin</span> } @else { <span class="chip role">user</span> }
+      <button class="btn light small" (click)="logout()">Quitter</button>
+    </div>
+  }
+</header>
+
+@if (auth.token()) {
+  <nav class="services" aria-label="Microservices">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">🏠 Accueil</a>
+    @for (s of services; track s.key) {
+      <a [routerLink]="'/' + s.route" routerLinkActive="active">{{ s.icon }} {{ s.label }}</a>
+    }
+  </nav>
+}
+
+<main>
+  @if (!auth.token()) {
+    <section class="card login">
+      <h2>Connexion</h2>
+      <p class="hint">Les comptes sont gérés par Keycloak (realm <b>sosi</b>).</p>
+      <form class="form" (ngSubmit)="login()">
+        <label>Utilisateur
+          <input name="u" [(ngModel)]="username" autocomplete="username" required /></label>
+        <label>Mot de passe
+          <input name="p" type="password" [(ngModel)]="password" autocomplete="current-password" required /></label>
+        @if (loginError()) { <p class="err">{{ loginError() }}</p> }
+        <button class="btn primary" type="submit" [disabled]="busy() || !username || !password">
+          {{ busy() ? 'Connexion…' : 'Se connecter' }}</button>
+      </form>
+    </section>
+  } @else {
+    <router-outlet />
+  }
+</main>
+
+@if (toast.toast(); as t) {
+  <div class="toast" [class.ko]="t.kind === 'ko'" role="status">{{ t.text }}</div>
+}
