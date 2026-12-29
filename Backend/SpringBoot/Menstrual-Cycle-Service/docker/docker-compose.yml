@@ -203,7 +203,9 @@ services:
     restart: on-failure
     depends_on:
       - mysql-bien-etre
+      - eureka-server
     environment:
+      - EUREKA_URL=http://eureka-server:8761/eureka
       - APP_ENV=prod
       - APP_SECRET=sosi-demo-secret
       - DATABASE_URL=mysql://root:root@mysql-bien-etre:3306/sosi_bien_etre?serverVersion=8.0.32&charset=utf8mb4
