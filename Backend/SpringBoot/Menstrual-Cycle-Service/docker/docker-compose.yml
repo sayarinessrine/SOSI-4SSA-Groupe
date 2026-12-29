@@ -1,6 +1,7 @@
-# SOSI - docker-compose complet (14 conteneurs). Images du Docker Hub (nessrinesa), pas de build.
-# Lancer : docker compose up -d   |   Arreter : docker compose down
-# Le realm Keycloak "sosi" est importe automatiquement depuis ./keycloak/sosi-realm.json
+# SOSI - docker-compose : tous les services, bases, Eureka, Config Server, Gateway, Keycloak, RabbitMQ et le front.
+# Ordre de demarrage : chaque service attend que ses dependances soient SAINES (healthcheck + condition: service_healthy).
+# Ports : Eureka 8761, Gateway 8087, Keycloak 8180, Config Server 8888, RabbitMQ 15673 (interface), front 4200.
+# Comptes Keycloak : sara/sara123 (user), admin1/admin123 (admin) ; console admin/admin.
 
 services:
   eureka-server:
@@ -8,6 +9,16 @@ services:
     container_name: eureka
     ports:
     - 8761:8761
+    healthcheck:
+      test:
+      - CMD
+      - bash
+      - -c
+      - exec 3<>/dev/tcp/127.0.0.1/8761
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 40s
   config-server:
     image: nessrinesa/sosi-config-server:1.0
     container_name: config-server
@@ -15,9 +26,20 @@ services:
     - 8888:8888
     restart: on-failure
     depends_on:
-    - eureka-server
+      eureka-server:
+        condition: service_healthy
     environment:
     - EUREKA_URL=http://eureka-server:8761/eureka/
+    healthcheck:
+      test:
+      - CMD
+      - bash
+      - -c
+      - exec 3<>/dev/tcp/127.0.0.1/8888
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 40s
   mysqldb:
     image: mysql:8.0
     container_name: mysqldb
@@ -28,6 +50,14 @@ services:
     - MYSQL_ROOT_PASSWORD=root
     volumes:
     - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - mysqladmin ping -h 127.0.0.1 -uroot -proot --silent
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
   rabbitmq:
     image: rabbitmq:3-management
     container_name: rabbitmq
@@ -35,6 +65,14 @@ services:
     - 5673:5672
     - 15673:15672
     restart: unless-stopped
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     container_name: keycloak
@@ -48,6 +86,16 @@ services:
     - 8180:8180
     volumes:
     - ./keycloak:/opt/keycloak/data/import
+    healthcheck:
+      test:
+      - CMD
+      - bash
+      - -c
+      - exec 3<>/dev/tcp/127.0.0.1/8180
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 40s
   cycle-service:
     image: nessrinesa/sosi-cycle-service:1.0
     container_name: cycle-service
@@ -55,10 +103,14 @@ services:
     - 8091:8091
     restart: on-failure
     depends_on:
-    - eureka-server
-    - config-server
-    - mysqldb
-    - rabbitmq
+      eureka-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      mysqldb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     environment:
     - EUREKA_URL=http://eureka-server:8761/eureka/
     - CONFIG_SERVER_URL=http://config-server:8888
@@ -76,9 +128,12 @@ services:
     - 8087:8087
     restart: on-failure
     depends_on:
-    - config-server
-    - eureka-server
-    - keycloak
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
     environment:
     - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8888
     - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
@@ -90,6 +145,14 @@ services:
     environment:
     - POSTGRES_PASSWORD=postgres
     - POSTGRES_DB=treatments_db
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U postgres
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
   treatments-service:
     image: nessrinesa/sosi-treatments:1.0
     container_name: treatments
@@ -97,9 +160,12 @@ services:
     - 8086:8086
     restart: on-failure
     depends_on:
-    - config-server
-    - eureka-server
-    - postgres
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
     environment:
     - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8888
     - SERVER_PORT=8086
@@ -114,6 +180,14 @@ services:
     environment:
     - POSTGRES_PASSWORD=postgres
     - POSTGRES_DB=sosi_aide_don
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U postgres
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
   aide-don-service:
     image: nessrinesa/sosi-aide-don:1.0
     container_name: aide-don
@@ -121,9 +195,12 @@ services:
     - 8084:8084
     restart: on-failure
     depends_on:
-    - config-server
-    - eureka-server
-    - postgres-aide
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      postgres-aide:
+        condition: service_healthy
     environment:
     - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8888
     - SPRING_PROFILES_ACTIVE=prod
@@ -142,10 +219,14 @@ services:
     - 8085:8085
     restart: on-failure
     depends_on:
-    - config-server
-    - eureka-server
-    - mysqldb
-    - rabbitmq
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      mysqldb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     environment:
     - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8888
     - SERVER_PORT=8085
@@ -162,6 +243,14 @@ services:
     restart: unless-stopped
     volumes:
     - mongo_data:/data/db
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - mongosh --quiet --eval "db.adminCommand('ping').ok" | grep -q 1
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
   community-service:
     image: nessrinesa/sosi-community:1.0
     container_name: community
@@ -169,9 +258,12 @@ services:
     - 8089:8089
     restart: on-failure
     depends_on:
-    - config-server
-    - eureka-server
-    - mongodb
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
     environment:
     - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8888
     - SERVER_PORT=8089
@@ -184,32 +276,44 @@ services:
     - 4200:80
     restart: on-failure
     depends_on:
-    - api-gateway
-    - keycloak
+      api-gateway:
+        condition: service_started
+      keycloak:
+        condition: service_healthy
   mysql-bien-etre:
     image: mysql:8.0
     container_name: mysql-bien-etre
     restart: unless-stopped
     environment:
-      - MYSQL_ROOT_PASSWORD=root
-      - MYSQL_DATABASE=sosi_bien_etre
+    - MYSQL_ROOT_PASSWORD=root
+    - MYSQL_DATABASE=sosi_bien_etre
     volumes:
-      - mysql_bien_etre_data:/var/lib/mysql
+    - mysql_bien_etre_data:/var/lib/mysql
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - mysqladmin ping -h 127.0.0.1 -uroot -proot --silent
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
   wellness-symfony:
     image: nessrinesa/sosi-wellness-symfony:1.0
     container_name: wellness-symfony
     ports:
-      - "8088:8000"
+    - 8088:8000
     restart: on-failure
     depends_on:
-      - mysql-bien-etre
-      - eureka-server
+      mysql-bien-etre:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
     environment:
-      - EUREKA_URL=http://eureka-server:8761/eureka
-      - APP_ENV=prod
-      - APP_SECRET=sosi-demo-secret
-      - DATABASE_URL=mysql://root:root@mysql-bien-etre:3306/sosi_bien_etre?serverVersion=8.0.32&charset=utf8mb4
+    - EUREKA_URL=http://eureka-server:8761/eureka
+    - APP_ENV=prod
+    - APP_SECRET=sosi-demo-secret
+    - DATABASE_URL=mysql://root:root@mysql-bien-etre:3306/sosi_bien_etre?serverVersion=8.0.32&charset=utf8mb4
 volumes:
   mysql_data: null
   mongo_data: null
-  mysql_bien_etre_data:
+  mysql_bien_etre_data: null
