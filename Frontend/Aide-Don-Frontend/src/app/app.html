@@ -1,0 +1,57 @@
+@if (demo) { <div class="demo">Mode démo : sans Keycloak, sans Gateway et sans RabbitMQ</div> }
+<header class="top">
+  <div class="brand">
+    <h1>SOSI · Aide & Don</h1>
+    <p>Urgences, don de sang et d'organes</p>
+  </div>
+  @if (auth.session(); as s) {
+    <div class="user">
+      <span class="chip">{{ s.username }}</span>
+      @for (r of s.roles; track r) { <span class="chip role">{{ r }}</span> }
+      <button class="btn light small" (click)="auth.logout()">Quitter</button>
+    </div>
+  }
+</header>
+
+@if (auth.session()) {
+  <nav class="tabs" aria-label="Navigation">
+    @for (p of pages; track p.id) {
+      <button [class.active]="page() === p.id" [attr.aria-current]="page() === p.id ? 'page' : null" (click)="page.set(p.id)">
+        <span class="ico" aria-hidden="true">{{ p.icon }}</span><span class="lbl">{{ p.label }}</span>
+      </button>
+    }
+  </nav>
+}
+
+<main>
+  @if (auth.session()) {
+    @switch (page()) {
+      @case ('sos') { <app-sos /> }
+      @case ('demandes') { <app-demandes /> }
+      @case ('centres') { <app-centres /> }
+      @case ('notifications') { <app-notifications /> }
+    }
+  } @else if (demo) {
+    <section class="card login">
+      <h2>Choisir un utilisateur</h2>
+      <p class="hint">Avec toute l'équipe, cette page demande le login et le mot de passe Keycloak.</p>
+      <div class="actions">
+        <button class="btn primary" (click)="entrer('sara', 'user')">Entrer comme sara (user)</button>
+        <button class="btn ghost" (click)="entrer('admin1', 'admin')">Entrer comme admin1 (admin)</button>
+      </div>
+    </section>
+  } @else {
+    <section class="card login">
+      <h2>Connexion</h2>
+      <form class="form" (ngSubmit)="login()">
+        <label>Utilisateur <input name="u" [(ngModel)]="username" autocomplete="username" required /></label>
+        <label>Mot de passe <input name="p" type="password" [(ngModel)]="password" autocomplete="current-password" required /></label>
+        @if (erreur()) { <p class="err" role="alert">{{ erreur() }}</p> }
+        <button class="btn primary" type="submit" [disabled]="occupe() || !username || !password">
+          {{ occupe() ? 'Connexion…' : 'Se connecter' }}</button>
+      </form>
+    </section>
+  }
+</main>
+
+@if (toast.toast(); as t) { <div class="toast" [class.ko]="t.ko" role="status">{{ t.text }}</div> }
