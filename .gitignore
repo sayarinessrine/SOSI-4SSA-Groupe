@@ -1,0 +1,11 @@
+
+# Symfony wellness service
+Backend/Symfony/Wellness-Service/.env.local
+Backend/Symfony/Wellness-Service/.env.*.local
+Backend/Symfony/Wellness-Service/vendor/
+Backend/Symfony/Wellness-Service/var/
+
+# Angular wellness frontend
+Frontend/Wellness-Frontend/node_modules/
+Frontend/Wellness-Frontend/dist/
+Frontend/Wellness-Frontend/.angular/
