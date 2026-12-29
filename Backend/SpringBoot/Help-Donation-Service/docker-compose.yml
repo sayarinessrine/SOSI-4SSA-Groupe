@@ -1,6 +1,6 @@
 # Lancement AUTONOME du microservice Aide & Don (pour le tester seul) :
 #   docker compose up --build
-# -> Swagger : http://localhost:8084/swagger-ui.html
+# -> Swagger : http://localhost:8084/api/aide-don/swagger-ui.html
 #
 # Sécurité désactivée ici (pas de Keycloak) : utiliser l'en-tête X-User-Id pour simuler un utilisateur.
 
@@ -28,6 +28,11 @@ services:
     ports:
       - "5672:5672"     # messages
       - "15672:15672"   # interface web (guest / guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
 
   aide-don-service:
     build: .
@@ -36,7 +41,7 @@ services:
       postgres-aide-don:
         condition: service_healthy
       rabbitmq:
-        condition: service_started
+        condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
       DB_URL: jdbc:postgresql://postgres-aide-don:5432/sosi_aide_don

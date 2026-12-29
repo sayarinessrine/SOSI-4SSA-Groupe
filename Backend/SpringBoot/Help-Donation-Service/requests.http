@@ -52,3 +52,11 @@ X-User-Id: ons
 
 ### 9. Statistiques
 GET {{base}}/statistiques
+
+### 10. Hôpitaux avec un service d'urgence (service Médical, ou SAMU s'il est arrêté)
+GET {{base}}/urgences/hopitaux
+X-User-Id: ons
+
+### 11. Mes notifications (créées par RabbitMQ)
+GET {{base}}/notifications
+X-User-Id: ons

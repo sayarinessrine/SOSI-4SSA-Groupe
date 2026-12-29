@@ -43,7 +43,7 @@ if "%PROFILE%"=="h2" set "ARGS=%ARGS% --spring.profiles.active=h2"
 
 echo.
 echo  Compilation + tests puis demarrage... (voir run-log.txt)
-echo  Quand c'est pret : http://localhost:8084/swagger-ui.html
+echo  Quand c'est pret : http://localhost:8084/api/aide-don/swagger-ui.html
 echo.
 
 echo ==== MVN TEST >> "%LOG%"
