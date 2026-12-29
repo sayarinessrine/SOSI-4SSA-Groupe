@@ -1,0 +1,93 @@
+<section class="card sos">
+  <h2>Besoin d'aide ?</h2>
+  <button class="sos-btn" (click)="lancer()" [disabled]="envoi()" aria-label="Lancer un SOS">{{ envoi() ? '…' : 'SOS' }}</button>
+  <p class="hint">Votre position est jointe si vous l'autorisez.</p>
+  <label>Message (facultatif) <input name="m" [(ngModel)]="message" maxlength="500" placeholder="ex. Chute, besoin d'aide" /></label>
+</section>
+
+@if (dernier(); as u) {
+  <section class="card" role="alert">
+    <div class="between"><h3>SOS n°{{ u.idUrgence }} enregistré</h3><span class="badge warn">{{ statuts[u.statut] }}</span></div>
+    <p>Appelez maintenant :</p>
+    <div class="list">
+      @for (h of u.hopitaux; track $index) {
+        <div class="between panel">
+          <div><b>{{ h.nom }}</b><p class="hint">{{ h.adresse }}</p></div>
+          @if (h.tel) { <a class="call" [href]="'tel:' + h.tel">📞 {{ h.tel }}</a> }
+        </div>
+      }
+      @for (c of contacts(); track c.idContact) {
+        <div class="between panel">
+          <div><b>{{ c.nom }}</b><p class="hint">{{ c.lien }}</p></div>
+          <a class="call" [href]="'tel:' + c.telephone">📞 {{ c.telephone }}</a>
+        </div>
+      }
+    </div>
+    <div class="actions"><button class="btn small ghost" (click)="changer(u, 'ANNULEE')">Fausse alerte : annuler</button></div>
+  </section>
+}
+
+@if (auth.isAdmin()) {
+  <section>
+    <div class="head"><h2>Alertes à traiter (admin)</h2></div>
+    <div class="grid">
+      @for (u of actives(); track u.idUrgence) {
+        <article class="card">
+          <div class="between"><h3>SOS n°{{ u.idUrgence }}</h3><span class="badge warn">{{ statuts[u.statut] }}</span></div>
+          <p>{{ u.message }}</p>
+          <p class="hint">{{ u.nomUtilisateur }}, le {{ u.dateUrgence | date: 'dd/MM/yyyy' }} à {{ u.heureUrgence }}</p>
+          @if (u.latitude) { <a [href]="carte(u)" target="_blank" rel="noopener">Voir sur la carte</a> }
+          <div class="actions">
+            @if (u.statut === 'EN_ATTENTE') { <button class="btn small primary" (click)="changer(u, 'EN_COURS')">Prendre en charge</button> }
+            <button class="btn small ghost" (click)="changer(u, 'TRAITEE')">Marquer traitée</button>
+          </div>
+        </article>
+      } @empty { <p class="empty">Aucune alerte à traiter.</p> }
+    </div>
+  </section>
+}
+
+<section>
+  <div class="head">
+    <h2>Mes contacts d'urgence ({{ contacts().length }}/5)</h2>
+    @if (contacts().length < 5 && !ajout()) { <button class="btn small primary" (click)="ajout.set(true)">Ajouter un contact</button> }
+  </div>
+  @if (ajout()) {
+    <form #f="ngForm" class="card form" (ngSubmit)="ajouterContact()">
+      <div class="row">
+        <label>Nom <input name="nom" [(ngModel)]="contact.nom" required maxlength="100" /></label>
+        <label>Lien <input name="lien" [(ngModel)]="contact.lien" maxlength="50" placeholder="ex. mère" /></label>
+        <label>Téléphone <input name="tel" type="tel" [(ngModel)]="contact.telephone" required pattern="\+?[0-9 ]{8,20}" placeholder="+216 22 333 444" /></label>
+        <label>E-mail (facultatif) <input name="mail" type="email" [(ngModel)]="contact.email" maxlength="150" /></label>
+      </div>
+      <div class="actions">
+        <button class="btn primary" type="submit" [disabled]="f.invalid">Enregistrer</button>
+        <button class="btn ghost" type="button" (click)="ajout.set(false)">Fermer</button>
+      </div>
+    </form>
+  }
+  <div class="grid">
+    @for (c of contacts(); track c.idContact) {
+      <article class="card">
+        <h3>{{ c.nom }}</h3>
+        <p class="hint">{{ c.lien }}</p>
+        <a [href]="'tel:' + c.telephone">{{ c.telephone }}</a>
+        <div class="actions"><app-confirmer (confirme)="supprimerContact(c)" /></div>
+      </article>
+    } @empty { <p class="empty">Ajoutez une personne à appeler en cas d'urgence.</p> }
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Mes alertes</h2></div>
+  <div class="list">
+    @for (u of historique(); track u.idUrgence) {
+      <article class="card">
+        <div class="between"><h3>SOS n°{{ u.idUrgence }}</h3><span class="badge" [class.warn]="enCours(u)" [class.ok]="u.statut === 'TRAITEE'">{{ statuts[u.statut] }}</span></div>
+        <p>{{ u.message }}</p>
+        <p class="hint">Le {{ u.dateUrgence | date: 'dd/MM/yyyy' }} à {{ u.heureUrgence }}</p>
+        @if (enCours(u)) { <button class="btn small ghost" (click)="changer(u, 'ANNULEE')">Annuler</button> }
+      </article>
+    } @empty { <p class="empty">Aucune alerte.</p> }
+  </div>
+</section>

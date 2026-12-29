@@ -1,0 +1,72 @@
+<section>
+  <div class="head">
+    <h2>Demandes de don</h2>
+    @if (edition() === null) { <button class="btn small primary" (click)="nouvelle()">Nouvelle demande</button> }
+  </div>
+
+  @if (edition() !== null) {
+    <form #f="ngForm" class="card form" (ngSubmit)="enregistrer()">
+      <h3>{{ titre() }}</h3>
+      <div class="row">
+        <label>Type
+          <select name="type" [(ngModel)]="form.typeDemande"><option value="SANG">Sang</option><option value="ORGANE">Organe</option></select></label>
+        @if (form.typeDemande === 'ORGANE') {
+          <label>Organe <input name="organe" [(ngModel)]="form.typeOrgane" required maxlength="50" placeholder="ex. rein" /></label>
+        }
+        <label>Groupe sanguin
+          <select name="groupe" [(ngModel)]="form.groupeSanguin" [required]="form.typeDemande === 'SANG'">
+            <option [ngValue]="null">Choisir</option>
+            @for (g of groupes; track g.id) { <option [ngValue]="g.id">{{ g.label }}</option> }
+          </select></label>
+        <label>Région <input name="region" [(ngModel)]="form.region" required maxlength="100" placeholder="ex. Tunis" /></label>
+        <label>Urgence
+          <select name="urgence" [(ngModel)]="form.urgence">@for (n of niveaux; track n.id) { <option [value]="n.id">{{ n.label }}</option> }</select></label>
+        <label>Centre (facultatif)
+          <select name="centre" [(ngModel)]="form.idCentre">
+            <option [ngValue]="null">Aucun</option>
+            @for (c of centres(); track c.idCentre) { <option [ngValue]="c.idCentre">{{ c.nom }}</option> }
+          </select></label>
+      </div>
+      <div class="actions">
+        <button class="btn primary" type="submit" [disabled]="f.invalid">Enregistrer</button>
+        <button class="btn ghost" type="button" (click)="edition.set(null)">Fermer</button>
+      </div>
+    </form>
+  }
+
+  <form class="card form" (ngSubmit)="charger()">
+    <div class="row">
+      <label>Statut
+        <select name="s" [(ngModel)]="statut" (ngModelChange)="charger()">
+          <option value="">Tous</option><option value="OUVERTE">Ouverte</option><option value="SATISFAITE">Satisfaite</option><option value="FERMEE">Fermée</option>
+        </select></label>
+      <label>Région <input name="r" [(ngModel)]="region" placeholder="toutes" /></label>
+    </div>
+    <div class="actions"><button class="btn small ghost" type="submit">Rechercher</button></div>
+  </form>
+
+  <div class="grid">
+    @for (d of demandes(); track d.idDemande) {
+      <article class="card" [class.new]="estMienne(d)">
+        <div class="between">
+          <h3>{{ d.typeDemande === 'SANG' ? 'Sang ' + groupe(d) : 'Organe : ' + d.typeOrgane }}</h3>
+          <span class="badge" [class.ok]="d.statut === 'SATISFAITE'">{{ statuts[d.statut] }}</span>
+        </div>
+        <p>{{ d.region }}@if (d.nomCentre) {, {{ d.nomCentre }}}</p>
+        <p><span class="badge" [class.ko]="d.urgence === 'CRITIQUE'" [class.warn]="d.urgence === 'ELEVE'">Urgence {{ niveau(d).toLowerCase() }}</span></p>
+        <p class="hint">Demande n°{{ d.idDemande }} du {{ d.dateDemande | date: 'dd/MM/yyyy' }}@if (estMienne(d)) {, publiée par vous}</p>
+        @if (peutModifier(d)) {
+          <div class="actions">
+            @if (d.statut === 'OUVERTE') {
+              <button class="btn small ghost" (click)="modifier(d)">Modifier</button>
+              <button class="btn small ghost" (click)="satisfaite(d)">Satisfaite</button>
+            }
+            <app-confirmer (confirme)="supprimer(d)" />
+          </div>
+        }
+      </article>
+    } @empty { <p class="empty">Aucune demande trouvée.</p> }
+  </div>
+</section>
+
+<app-donneur />
