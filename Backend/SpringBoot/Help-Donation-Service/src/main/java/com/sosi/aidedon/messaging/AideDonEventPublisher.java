@@ -5,6 +5,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Publication asynchrone des événements dans RabbitMQ.
@@ -38,6 +40,20 @@ public class AideDonEventPublisher {
             log.info("[RabbitMQ désactivé] Événement non envoyé dans {} : {}", queue, event);
             return;
         }
+        // On attend la fin de la transaction : si l'enregistrement en base échoue, aucun message ne part.
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    deposer(queue, event);
+                }
+            });
+        } else {
+            deposer(queue, event);
+        }
+    }
+
+    private void deposer(String queue, Object event) {
         try {
             rabbitTemplate.convertAndSend(queue, event);
             log.info("Événement envoyé dans la file {}", queue);

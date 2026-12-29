@@ -5,6 +5,7 @@ import com.sosi.aidedon.entity.enums.GroupeSanguin;
 import com.sosi.aidedon.entity.enums.NiveauUrgence;
 import com.sosi.aidedon.entity.enums.StatutDemande;
 import com.sosi.aidedon.entity.enums.TypeDemande;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -21,6 +22,8 @@ public final class DemandeDonDtos {
      * - SANG   => groupeSanguin obligatoire
      * - ORGANE => typeOrgane obligatoire
      */
+    @Schema(example = """
+            {"typeDemande": "SANG", "region": "Tunis", "groupeSanguin": "A_POS", "urgence": "CRITIQUE", "idCentre": 1}""")
     public record DemandeDonRequest(
             @NotNull TypeDemande typeDemande,
             @NotBlank @Size(max = 100) String region,
@@ -31,6 +34,8 @@ public final class DemandeDonDtos {
     ) {
     }
 
+    @Schema(example = """
+            {"statut": "SATISFAITE"}""")
     public record ChangementStatutDemandeRequest(@NotNull StatutDemande statut) {
     }
 

@@ -30,11 +30,16 @@ public class SecurityConfig {
 
     public static final String ROLE_ADMIN = "ADMIN";
 
+    /** Sous /api/aide-don : la route de la Gateway (Path=/api/aide-don/**) couvre aussi la documentation. */
+    static final String[] DOCUMENTATION = {
+            "/api/aide-don/v3/api-docs/**", "/api/aide-don/v3/api-docs.yaml",
+            "/api/aide-don/swagger-ui.html", "/api/aide-don/swagger-ui/**"};
+
     @Value("${sosi.security.enabled:true}")
     private boolean securityEnabled;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemDetailSecurityHandler erreurs) throws Exception {
         http.csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
@@ -45,7 +50,7 @@ public class SecurityConfig {
 
         http.authorizeHttpRequests(auth -> auth
                         // Documentation et supervision
-                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                        .requestMatchers(DOCUMENTATION).permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
                         // Consultation publique des centres de don
                         .requestMatchers(HttpMethod.GET, "/api/aide-don/centres/**").permitAll()
@@ -53,7 +58,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/aide-don/centres/**").hasRole(ROLE_ADMIN)
                         .requestMatchers("/api/aide-don/statistiques").hasRole(ROLE_ADMIN)
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakConverter())));
+                .oauth2ResourceServer(oauth -> oauth
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakConverter()))
+                        // 401 et 403 au même format JSON que les autres erreurs
+                        .authenticationEntryPoint(erreurs)
+                        .accessDeniedHandler(erreurs));
 
         return http.build();
     }

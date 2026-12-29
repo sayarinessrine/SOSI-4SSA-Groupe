@@ -2,6 +2,7 @@ package com.sosi.aidedon.dto;
 
 import com.sosi.aidedon.entity.Donneur;
 import com.sosi.aidedon.entity.enums.GroupeSanguin;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 
 import java.time.LocalDate;
@@ -11,6 +12,8 @@ public final class DonneurDtos {
     private DonneurDtos() {
     }
 
+    @Schema(example = """
+            {"nom": "Trabelsi", "prenom": "Sara", "age": 22, "telephone": "+216 20 111 222", "groupeSanguin": "O_NEG", "region": "Tunis", "donneurOrgane": true, "disponible": true}""")
     public record DonneurRequest(
             @NotBlank @Size(max = 100) String nom,
             @NotBlank @Size(max = 100) String prenom,

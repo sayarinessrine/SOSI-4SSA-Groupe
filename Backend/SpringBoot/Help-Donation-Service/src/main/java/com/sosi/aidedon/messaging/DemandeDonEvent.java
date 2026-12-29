@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * Événement publié dans RabbitMQ (file demandeDonQueue) à la création d'une demande de don.
- * Contient la liste des donneurs compatibles à contacter dans la région.
+ * Contient la liste des donneurs compatibles : NotificationListener crée une notification pour chacun.
  */
 public record DemandeDonEvent(
         String type,              // DEMANDE_CREEE | DEMANDE_STATUT_CHANGE

@@ -15,6 +15,7 @@ import com.sosi.aidedon.messaging.AideDonEventPublisher;
 import com.sosi.aidedon.messaging.DemandeDonEvent;
 import com.sosi.aidedon.repository.DemandeDonRepository;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -92,6 +93,22 @@ public class DemandeDonService {
         return DemandeDonResponse.from(trouver(id));
     }
 
+    /** Corrige une demande encore ouverte (auteur ou admin). Les donneurs déjà alertés ne le sont pas une 2e fois. */
+    public DemandeDonResponse modifier(Long id, DemandeDonRequest req, String userId, boolean admin) {
+        DemandeDon d = trouverModifiable(id, userId, admin);
+        if (d.getStatut() != StatutDemande.OUVERTE) {
+            throw new BusinessException("Seule une demande ouverte peut être modifiée", true);
+        }
+        valider(req);
+        d.setTypeDemande(req.typeDemande());
+        d.setRegion(req.region().trim());
+        d.setTypeOrgane(req.typeDemande() == TypeDemande.ORGANE ? req.typeOrgane().trim() : null);
+        d.setGroupeSanguin(req.groupeSanguin());
+        d.setUrgence(req.urgence());
+        d.setCentre(req.idCentre() == null ? null : centreService.trouver(req.idCentre()));
+        return DemandeDonResponse.from(d);
+    }
+
     public DemandeDonResponse changerStatut(Long id, StatutDemande statut, String userId, boolean admin) {
         DemandeDon d = trouverModifiable(id, userId, admin);
         if (d.getStatut() == StatutDemande.FERMEE) {
@@ -131,7 +148,7 @@ public class DemandeDonService {
     private DemandeDon trouverModifiable(Long id, String userId, boolean admin) {
         DemandeDon d = trouver(id);
         if (!admin && !d.getUserId().equals(userId)) {
-            throw new BusinessException("Seul l'auteur de la demande ou un administrateur peut la modifier");
+            throw new AccessDeniedException("Seul l'auteur de la demande ou un administrateur peut la modifier");
         }
         return d;
     }

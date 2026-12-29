@@ -25,6 +25,10 @@ public class Urgence {
     @Column(name = "user_id", nullable = false)
     private String userId;
 
+    /** Nom lu dans le token Keycloak au moment du SOS (affiché aux contacts et à l'admin). */
+    @Column(name = "nom_utilisateur", length = 150)
+    private String nomUtilisateur;
+
     @Column(name = "date_urgence", nullable = false)
     private LocalDate dateUrgence;
 
@@ -60,6 +64,11 @@ public class Urgence {
 
         public Builder userId(String userId) {
             o.userId = userId;
+            return this;
+        }
+
+        public Builder nomUtilisateur(String nomUtilisateur) {
+            o.nomUtilisateur = nomUtilisateur;
             return this;
         }
 
@@ -112,6 +121,14 @@ public class Urgence {
 
     public void setUserId(String userId) {
         this.userId = userId;
+    }
+
+    public String getNomUtilisateur() {
+        return nomUtilisateur;
+    }
+
+    public void setNomUtilisateur(String nomUtilisateur) {
+        this.nomUtilisateur = nomUtilisateur;
     }
 
     public LocalDate getDateUrgence() {

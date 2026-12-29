@@ -1,9 +1,13 @@
 package com.sosi.aidedon.exception;
 
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -17,6 +21,7 @@ import java.util.Map;
  * Transforme les exceptions en réponses JSON propres (format RFC 7807 "ProblemDetail").
  */
 @RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE) // avant le gestionnaire par défaut de Spring (spring.mvc.problemdetails)
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -48,7 +53,17 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ProblemDetail forbidden(AccessDeniedException ex) {
-        return probleme(HttpStatus.FORBIDDEN, "Accès refusé", "Vous n'avez pas le rôle nécessaire pour cette action");
+        // Refus de rôle (@PreAuthorize) : message générique. Refus métier (pas l'auteur) : message précis.
+        boolean refusDeRole = ex instanceof AuthorizationDeniedException;
+        return probleme(HttpStatus.FORBIDDEN, "Accès refusé",
+                refusDeRole ? "Vous n'avez pas le rôle nécessaire pour cette action" : ex.getMessage());
+    }
+
+    /** Ex. : supprimer un centre encore utilisé par une demande de don. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail conflit(DataIntegrityViolationException ex) {
+        return probleme(HttpStatus.CONFLICT, "Conflit de données",
+                "Cette ressource est encore utilisée par d'autres données, ou existe déjà");
     }
 
     private ProblemDetail probleme(HttpStatus status, String titre, String detail) {

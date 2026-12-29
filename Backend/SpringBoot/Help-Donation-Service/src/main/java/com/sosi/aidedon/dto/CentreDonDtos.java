@@ -1,6 +1,7 @@
 package com.sosi.aidedon.dto;
 
 import com.sosi.aidedon.entity.CentreDon;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -11,6 +12,8 @@ public final class CentreDonDtos {
     private CentreDonDtos() {
     }
 
+    @Schema(example = """
+            {"nom": "Centre de Bizerte", "adresse": "Bizerte", "region": "Bizerte", "telephone": "+216 72 000 000", "horaire": "Lun-Sam 08:00-14:00", "latitude": 37.2744, "longitude": 9.8739}""")
     public record CentreDonRequest(
             @NotBlank @Size(max = 150) String nom,
             @Size(max = 255) String adresse,

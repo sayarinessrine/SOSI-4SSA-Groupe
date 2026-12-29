@@ -3,8 +3,8 @@ package com.sosi.aidedon.service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.sosi.aidedon.client.UserClient;
-import com.sosi.aidedon.client.UserDto;
+import com.sosi.aidedon.client.HopitalClient;
+import com.sosi.aidedon.client.HopitalDto;
 import com.sosi.aidedon.dto.UrgenceDtos.UrgenceRequest;
 import com.sosi.aidedon.dto.UrgenceDtos.UrgenceResponse;
 import com.sosi.aidedon.entity.ContactUrgence;
@@ -28,9 +28,9 @@ import java.util.List;
 
 /**
  * Alertes d'urgence (bouton SOS).
- * Scénario : l'utilisateur déclenche un SOS -> enregistrement en base -> récupération de son nom
- * auprès du User Service (Feign) -> publication d'un événement RabbitMQ avec ses contacts et sa position
- * -> le service de notifications prévient les contacts.
+ * Scénario : l'utilisateur déclenche un SOS -> enregistrement en base
+ * -> appel Feign au service Médical pour proposer les hôpitaux avec un service d'urgence
+ * -> publication d'un événement RabbitMQ (contacts + position), lu par NotificationListener.
  */
 @Service
 @Transactional
@@ -38,21 +38,25 @@ public class UrgenceService {
 
     private static final Logger log = LoggerFactory.getLogger(UrgenceService.class);
 
+    /** On ne propose que quelques hôpitaux : en urgence, il faut choisir vite. */
+    static final int MAX_HOPITAUX = 3;
+
     private final UrgenceRepository urgenceRepository;
     private final ContactUrgenceRepository contactRepository;
-    private final UserClient userClient;
+    private final HopitalClient hopitalClient;
     private final AideDonEventPublisher publisher;
 
-    public UrgenceService(UrgenceRepository urgenceRepository, ContactUrgenceRepository contactRepository, UserClient userClient, AideDonEventPublisher publisher) {
+    public UrgenceService(UrgenceRepository urgenceRepository, ContactUrgenceRepository contactRepository, HopitalClient hopitalClient, AideDonEventPublisher publisher) {
         this.urgenceRepository = urgenceRepository;
         this.contactRepository = contactRepository;
-        this.userClient = userClient;
+        this.hopitalClient = hopitalClient;
         this.publisher = publisher;
     }
 
-    public UrgenceResponse declencher(String userId, UrgenceRequest req) {
+    public UrgenceResponse declencher(String userId, String nomUtilisateur, UrgenceRequest req) {
         Urgence urgence = Urgence.builder()
                 .userId(userId)
+                .nomUtilisateur(nomUtilisateur)
                 .dateUrgence(LocalDate.now())
                 .heureUrgence(LocalTime.now().withNano(0))
                 .message(req.message() == null || req.message().isBlank()
@@ -67,8 +71,20 @@ public class UrgenceService {
         List<ContactUrgence> contacts = contactRepository.findByUserId(userId);
         publisher.publierUrgence(construireEvent("URGENCE_DECLENCHEE", urgence, contacts));
 
-        log.info("SOS {} déclenché par {} ({} contacts prévenus)", urgence.getIdUrgence(), userId, contacts.size());
-        return UrgenceResponse.from(urgence, contacts.size());
+        log.info("SOS {} déclenché par {} ({} contacts à prévenir)", urgence.getIdUrgence(), userId, contacts.size());
+        return UrgenceResponse.from(urgence, contacts.size(), hopitauxUrgence());
+    }
+
+    /**
+     * Hôpitaux qui ont un service d'urgence disponible (appel synchrone au service Médical).
+     * Si le service Médical est arrêté, le repli renvoie le SAMU (190) : le SOS n'est jamais bloqué.
+     */
+    @Transactional(readOnly = true)
+    public List<HopitalDto> hopitauxUrgence() {
+        List<HopitalDto> hopitaux = hopitalClient.hopitaux(true);
+        return hopitaux.isEmpty()
+                ? List.of(HopitalDto.SAMU)
+                : hopitaux.stream().limit(MAX_HOPITAUX).toList();
     }
 
     @Transactional(readOnly = true)
@@ -116,23 +132,11 @@ public class UrgenceService {
     }
 
     private UrgenceEvent construireEvent(String type, Urgence u, List<ContactUrgence> contacts) {
-        String nom = recupererNomUtilisateur(u.getUserId());
         List<UrgenceEvent.Contact> cibles = contacts.stream()
                 .map(c -> new UrgenceEvent.Contact(c.getNom(), c.getLien(), c.getTelephone(), c.getEmail()))
                 .toList();
-        return new UrgenceEvent(type, u.getIdUrgence(), u.getUserId(), nom, u.getMessage(),
+        return new UrgenceEvent(type, u.getIdUrgence(), u.getUserId(), u.getNomUtilisateur(), u.getMessage(),
                 u.getLatitude(), u.getLongitude(), GeoUtils.lienCarte(u.getLatitude(), u.getLongitude()),
                 u.getStatut().name(), cibles, LocalDateTime.now());
-    }
-
-    /** Appel inter-microservices : jamais bloquant pour une urgence. */
-    private String recupererNomUtilisateur(String userId) {
-        try {
-            UserDto user = userClient.getUserByKeycloakId(userId);
-            return user == null ? "Utilisateur SOSI" : user.nomComplet();
-        } catch (Exception e) {
-            log.warn("Impossible de joindre le User Service : {}", e.getMessage());
-            return "Utilisateur SOSI";
-        }
     }
 }

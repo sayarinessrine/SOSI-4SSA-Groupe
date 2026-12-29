@@ -1,6 +1,7 @@
 package com.sosi.aidedon.dto;
 
 import com.sosi.aidedon.entity.ContactUrgence;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -11,6 +12,8 @@ public final class ContactUrgenceDtos {
     private ContactUrgenceDtos() {
     }
 
+    @Schema(example = """
+            {"nom": "Maman", "lien": "mère", "telephone": "+216 22 333 444", "email": "maman@example.com"}""")
     public record ContactUrgenceRequest(
             @NotBlank @Size(max = 100) String nom,
             @Size(max = 50) String lien,

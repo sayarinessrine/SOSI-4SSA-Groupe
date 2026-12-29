@@ -8,6 +8,7 @@ import com.sosi.aidedon.entity.enums.TypeDemande;
 import com.sosi.aidedon.security.CurrentUser;
 import com.sosi.aidedon.service.DemandeDonService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -54,6 +55,14 @@ public class DemandeDonController {
     @Operation(summary = "Détail d'une demande")
     public DemandeDonResponse parId(@PathVariable Long id) {
         return service.parId(id);
+    }
+
+    @PutMapping("/{id}")
+    @ApiResponse(responseCode = "200", description = "Demande modifiée")
+    @ApiResponse(responseCode = "409", description = "La demande n'est plus ouverte")
+    @Operation(summary = "Modifier une demande encore ouverte (auteur ou admin)")
+    public DemandeDonResponse modifier(@PathVariable Long id, @Valid @RequestBody DemandeDonRequest req) {
+        return service.modifier(id, req, currentUser.id(), currentUser.isAdmin());
     }
 
     @PatchMapping("/{id}/statut")

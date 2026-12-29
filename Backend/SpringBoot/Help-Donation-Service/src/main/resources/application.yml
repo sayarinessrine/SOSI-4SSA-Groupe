@@ -39,7 +39,15 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/sosi}
+          # Même réglage que l'API Gateway : on vérifie la signature et l'expiration avec les clés publiques
+          # de Keycloak. On ne fixe pas l'issuer, car il change selon l'adresse utilisée pour se connecter
+          # (localhost:8180 depuis Postman, /auth depuis le front).
+          jwk-set-uri: ${JWK_SET_URI:http://localhost:8180/realms/sosi/protocol/openid-connect/certs}
+
+  # Toutes les erreurs au format Problem Details, y compris celles de Spring (405, paramètre manquant…)
+  mvc:
+    problemdetails:
+      enabled: true
 
   # ---- RabbitMQ (communication asynchrone) ----
   rabbitmq:
@@ -49,6 +57,13 @@ spring:
     password: ${RABBITMQ_PASSWORD:guest}
     # ne pas bloquer longtemps une requête HTTP si RabbitMQ est éteint
     connection-timeout: 3s
+    listener:
+      simple:
+        # message en erreur : 3 essais, puis il est abandonné (sinon il reviendrait sans fin dans la file)
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
 
   # ---- Communication inter-services : OpenFeign + Circuit Breaker ----
   cloud:
@@ -62,7 +77,9 @@ spring:
             read-timeout: 3000
     circuitbreaker:
       resilience4j:
-        # exécuter l'appel dans le même thread pour garder le token JWT (propagation)
+        # exécuter l'appel dans le même thread pour garder le token JWT (propagation).
+        # Le délai maximum reste assuré par les timeouts OpenFeign ci-dessus.
+        disable-thread-pool: true
         disable-time-limiter: true
 
 # ---- Eureka ----
@@ -84,9 +101,15 @@ management:
       show-details: when-authorized
 
 # ---- Swagger ----
+#  Sous /api/aide-don pour être accessible à travers la Gateway :
+#  http://localhost:8087/api/aide-don/swagger-ui/index.html
 springdoc:
+  api-docs:
+    path: /api/aide-don/v3/api-docs
+  # les codes d'erreur sont ajoutés par OpenApiConfig
+  override-with-generic-response: false
   swagger-ui:
-    path: /swagger-ui.html
+    path: /api/aide-don/swagger-ui.html
     operations-sorter: method
 
 # ---- Paramètres propres au service ----
@@ -98,10 +121,9 @@ sosi:
     # false = pas d'envoi RabbitMQ (tests locaux sans broker)
     enabled: ${MESSAGING_ENABLED:true}
   clients:
-    user-service:
-      # nom du User Service dans Eureka + endpoint "utilisateur par id Keycloak" : à aligner avec l'équipe
-      name: ${USER_SERVICE_NAME:user-service}
-      path: /api/users/keycloak/{keycloakId}
+    medical-service:
+      # nom du service Médical dans Eureka
+      name: ${MEDICAL_SERVICE_NAME:medical-services-service}
   demo-data: ${DEMO_DATA:true}
 
 logging:

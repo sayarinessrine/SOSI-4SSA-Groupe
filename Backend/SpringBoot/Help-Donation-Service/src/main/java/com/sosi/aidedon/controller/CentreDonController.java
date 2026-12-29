@@ -4,6 +4,7 @@ import com.sosi.aidedon.dto.CentreDonDtos.CentreDonRequest;
 import com.sosi.aidedon.dto.CentreDonDtos.CentreDonResponse;
 import com.sosi.aidedon.service.CentreDonService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -24,12 +25,14 @@ public class CentreDonController {
     }
 
     @GetMapping
+    @SecurityRequirements
     @Operation(summary = "Lister les centres (filtre optionnel par région) - public")
     public List<CentreDonResponse> lister(@RequestParam(required = false) String region) {
         return service.lister(region);
     }
 
     @GetMapping("/proches")
+    @SecurityRequirements
     @Operation(summary = "Centres les plus proches de ma position (géolocalisation) - public")
     public List<CentreDonResponse> proches(@RequestParam double lat,
                                            @RequestParam double lon,
@@ -38,6 +41,7 @@ public class CentreDonController {
     }
 
     @GetMapping("/{id}")
+    @SecurityRequirements
     @Operation(summary = "Détail d'un centre - public")
     public CentreDonResponse parId(@PathVariable Long id) {
         return service.parId(id);

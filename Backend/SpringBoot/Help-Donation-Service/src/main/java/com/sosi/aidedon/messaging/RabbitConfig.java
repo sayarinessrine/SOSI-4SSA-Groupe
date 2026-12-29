@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitConfig {
 
-    /** SOS déclenchés / changements de statut (lue par le service de notifications). */
+    /** SOS déclenchés / changements de statut (lue par NotificationListener). */
     public static final String URGENCE_QUEUE = "urgenceQueue";
     /** Nouvelles demandes de don, avec la liste des donneurs compatibles à alerter. */
     public static final String DEMANDE_DON_QUEUE = "demandeDonQueue";

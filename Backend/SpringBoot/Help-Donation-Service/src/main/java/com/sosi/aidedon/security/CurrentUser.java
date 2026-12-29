@@ -32,6 +32,20 @@ public class CurrentUser {
         return "utilisateur-test";
     }
 
+    /** Nom complet lu dans le token (claim "name"), sinon le login, sinon l'identifiant. */
+    public String nom() {
+        if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken jwtAuth) {
+            String nom = jwtAuth.getToken().getClaimAsString("name");
+            if (nom == null || nom.isBlank()) {
+                nom = jwtAuth.getToken().getClaimAsString("preferred_username");
+            }
+            if (nom != null && !nom.isBlank()) {
+                return nom;
+            }
+        }
+        return id();
+    }
+
     public boolean isAdmin() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (!(auth instanceof JwtAuthenticationToken)) {

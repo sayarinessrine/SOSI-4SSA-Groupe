@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * Événement publié dans RabbitMQ (file urgenceQueue) quand un utilisateur déclenche un SOS
  * ou quand le statut d'une urgence change.
- * Le service de notifications le consomme pour prévenir les contacts (SMS / e-mail / push).
+ * Lu par NotificationListener, qui crée une notification pour l'auteur du SOS.
  */
 public record UrgenceEvent(
         String type,              // URGENCE_DECLENCHEE | URGENCE_STATUT_CHANGE

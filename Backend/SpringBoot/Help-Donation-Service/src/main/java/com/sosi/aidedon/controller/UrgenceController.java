@@ -3,6 +3,7 @@ package com.sosi.aidedon.controller;
 import com.sosi.aidedon.dto.UrgenceDtos.ChangementStatutRequest;
 import com.sosi.aidedon.dto.UrgenceDtos.UrgenceRequest;
 import com.sosi.aidedon.dto.UrgenceDtos.UrgenceResponse;
+import com.sosi.aidedon.client.HopitalDto;
 import com.sosi.aidedon.security.CurrentUser;
 import com.sosi.aidedon.service.UrgenceService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,9 +30,16 @@ public class UrgenceController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Déclencher un SOS", description = "Enregistre l'alerte et prévient les contacts via RabbitMQ")
+    @Operation(summary = "Déclencher un SOS", description = "Enregistre l'alerte, demande au service Médical les hôpitaux avec urgences (OpenFeign) et transmet les contacts à prévenir (RabbitMQ)")
     public UrgenceResponse declencher(@Valid @RequestBody UrgenceRequest req) {
-        return service.declencher(currentUser.id(), req);
+        return service.declencher(currentUser.id(), currentUser.nom(), req);
+    }
+
+    @GetMapping("/hopitaux")
+    @Operation(summary = "Hôpitaux avec un service d'urgence",
+            description = "Appel OpenFeign au service Médical. S'il est arrêté, le repli renvoie le SAMU (190).")
+    public List<HopitalDto> hopitaux() {
+        return service.hopitauxUrgence();
     }
 
     @GetMapping("/mes")
