@@ -9,3 +9,8 @@ Backend/Symfony/Wellness-Service/var/
 Frontend/Wellness-Frontend/node_modules/
 Frontend/Wellness-Frontend/dist/
 Frontend/Wellness-Frontend/.angular/
+target/
+node_modules/
+dist/
+.angular/
+.idea/
