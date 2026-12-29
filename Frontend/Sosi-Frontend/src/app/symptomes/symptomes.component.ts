@@ -22,8 +22,8 @@ import { ToastService } from '../toast.service';
     }
 
     @if (auth.canWrite()) {
-      <form class="card form" (ngSubmit)="add()">
-        <h3>Nouveau symptôme</h3>
+      <form class="card form" (ngSubmit)="save()">
+        <h3>{{ editingId() ? 'Modifier le symptôme n° ' + editingId() : 'Nouveau symptôme' }}</h3>
         <div class="row">
           <label>Cycle
             <select name="c" [(ngModel)]="form.cycleId" required>
@@ -41,7 +41,8 @@ import { ToastService } from '../toast.service';
           <input type="range" name="i" min="1" max="10" [(ngModel)]="form.intensite" /></label>
         <p class="hint">Une intensité très élevée déclenche une alerte (message RabbitMQ vers le service Médical).</p>
         @if (formError()) { <p class="err">{{ formError() }}</p> }
-        <div class="actions"><button class="btn primary" type="submit" [disabled]="busy()">Ajouter</button></div>
+        <div class="actions"><button class="btn primary" type="submit" [disabled]="busy()">{{ editingId() ? 'Enregistrer' : 'Ajouter' }}</button>
+          @if (editingId()) { <button class="btn ghost" type="button" (click)="cancel()">Annuler</button> }</div>
       </form>
     }
 
@@ -53,7 +54,7 @@ import { ToastService } from '../toast.service';
             <span class="badge" [class.ko]="s.intensite >= 8">intensité {{ s.intensite }}/10</span></div>
           <p class="dates">Cycle n° {{ s.cycleId }} · {{ s.dateObservation }}</p>
           @if (auth.canWrite()) {
-            <div class="actions"><button class="btn danger small" (click)="remove(s)">Supprimer</button></div>
+            <div class="actions"><button class="btn ghost small" (click)="edit(s)">Modifier</button><button class="btn danger small" (click)="remove(s)">Supprimer</button></div>
           }
         </article>
       }
@@ -92,15 +93,31 @@ export class SymptomesComponent {
     });
   }
 
-  protected add(): void {
+  protected readonly editingId = signal<number | null>(null);
+
+  protected save(): void {
     this.formError.set(null);
     const f = this.form;
     if (!f.cycleId || !f.type.trim() || !f.dateObservation) { this.formError.set('Cycle, type et date obligatoires.'); return; }
+    const body: Symptome = { cycleId: f.cycleId, type: f.type.trim(), intensite: Number(f.intensite), dateObservation: f.dateObservation };
+    const id = this.editingId();
     this.busy.set(true);
-    this.api.createSymptome({ cycleId: f.cycleId, type: f.type.trim(), intensite: Number(f.intensite), dateObservation: f.dateObservation }).subscribe({
-      next: () => { this.busy.set(false); this.toast.ok('Symptôme ajouté.'); this.form.type = ''; this.reload(); },
+    (id ? this.api.updateSymptome(id, body) : this.api.createSymptome(body)).subscribe({
+      next: () => { this.busy.set(false); this.toast.ok(id ? 'Symptôme modifié.' : 'Symptôme ajouté.'); this.cancel(); this.reload(); },
       error: (e) => { this.busy.set(false); this.toast.fail(e); },
     });
+  }
+
+  protected edit(s: Symptome): void {
+    this.editingId.set(s.idSymptome ?? null);
+    this.form = { cycleId: s.cycleId, type: s.type, intensite: s.intensite, dateObservation: s.dateObservation };
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  protected cancel(): void {
+    this.editingId.set(null);
+    this.form = { cycleId: this.cycles()[0]?.idCycle ?? null, type: '', intensite: 5, dateObservation: '' };
+    this.formError.set(null);
   }
 
   protected remove(s: Symptome): void {

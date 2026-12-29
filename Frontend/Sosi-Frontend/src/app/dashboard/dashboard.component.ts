@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { ApiService } from '../api.service';
 import { ENDPOINTS, Endpoint } from '../endpoints';
@@ -9,6 +10,7 @@ interface Result { state: 'loading' | 'ok' | 'error'; code?: number; data?: unkn
 /** Accueil : un GET vers chaque microservice, pour montrer que le front communique avec tous. */
 @Component({
   selector: 'app-dashboard',
+  imports: [RouterLink],
   template: `
     <section class="card">
       <h2>Liens vers les microservices</h2>
@@ -33,6 +35,7 @@ interface Result { state: 'loading' | 'ok' | 'error'; code?: number; data?: unkn
           </div>
           <p class="hint"><code>GET {{ e.path }}</code></p>
           <p class="hint">Service : {{ e.service }}</p>
+          <a class="btn ghost small" [routerLink]="e.route">Ouvrir</a>
           @if (r?.state === 'error') { <p class="err">{{ r?.message }}</p> }
           @if (r?.state === 'ok') {
             @if (count(r?.data) !== null) { <p class="count">{{ count(r?.data) }} élément(s)</p> }

@@ -30,6 +30,7 @@ export class ApiService {
     return this.http.get<Symptome[]>(`${this.base}/api/symptomes`, { params });
   }
   createSymptome(s: Symptome): Observable<Symptome> { return this.http.post<Symptome>(`${this.base}/api/symptomes`, s); }
+  updateSymptome(id: number, s: Symptome): Observable<Symptome> { return this.http.put<Symptome>(`${this.base}/api/symptomes/${id}`, s); }
   deleteSymptome(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/api/symptomes/${id}`); }
 
   // ---- CYCLE-SERVICE -> AIDE-DON-SERVICE (OpenFeign) : /api/symptomes/centres ----

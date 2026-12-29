@@ -1,23 +1,22 @@
 <header class="top">
-  <div class="brand">
-    <h1>SOSI · Cycle menstruel</h1>
-    <p>Front Angular — appelle les microservices par l'API Gateway</p>
-  </div>
+  <a class="brand" routerLink="/">
+    <h1>SOSI</h1>
+    <p>Santé et bien-être · front unique, appels par l'API Gateway</p>
+  </a>
   @if (auth.token()) {
     <div class="user">
       <span class="chip">{{ auth.username() }}</span>
-      @for (r of auth.roles(); track r) { <span class="chip role">{{ r }}</span> }
+      @if (auth.isAdmin()) { <span class="chip role">admin</span> } @else { <span class="chip role">user</span> }
       <button class="btn light small" (click)="logout()">Quitter</button>
     </div>
   }
 </header>
 
 @if (auth.token()) {
-  <nav class="tabs" aria-label="Navigation">
-    @for (t of tabs; track t.id) {
-      <button [class.active]="view() === t.id" (click)="view.set(t.id)">
-        <span class="ico">{{ t.icon }}</span><span class="lbl">{{ t.label }}</span>
-      </button>
+  <nav class="services" aria-label="Microservices">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">🏠 Accueil</a>
+    @for (s of services; track s.key) {
+      <a [routerLink]="'/' + s.route" routerLinkActive="active">{{ s.icon }} {{ s.label }}</a>
     }
   </nav>
 }
@@ -38,12 +37,7 @@
       </form>
     </section>
   } @else {
-    @switch (view()) {
-      @case ('accueil') { <app-dashboard /> }
-      @case ('cycles') { <app-cycles /> }
-      @case ('symptomes') { <app-symptomes /> }
-      @case ('centres') { <app-centres /> }
-    }
+    <router-outlet />
   }
 </main>
 
