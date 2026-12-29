@@ -24,6 +24,8 @@ public class SecurityConfig {
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(ex -> ex
                         .pathMatchers("/eureka/**").permitAll()
+                        // Documentation OpenAPI / Swagger UI publiee par la Gateway (les appels "Try it out" exigent le jeton)
+                        .pathMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/webjars/**", "/docs/**").permitAll()
                         // Service bien-etre : un utilisateur peut remplir son questionnaire et supprimer SES analyses
                         .pathMatchers("/api/bien-etre/**").hasAnyRole("user", "admin")
                         // Service medical : un utilisateur peut prendre et annuler ses rendez-vous

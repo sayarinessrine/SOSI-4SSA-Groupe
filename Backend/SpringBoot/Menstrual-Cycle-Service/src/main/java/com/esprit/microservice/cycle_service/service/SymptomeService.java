@@ -60,6 +60,16 @@ public class SymptomeService {
         return saved;
     }
 
+    public Symptome update(Long id, Symptome data) {
+        Symptome symptome = findById(id);
+        cycleService.findById(data.getCycleId()); // 404 si le cycle n'existe pas
+        symptome.setCycleId(data.getCycleId());
+        symptome.setType(data.getType());
+        symptome.setIntensite(data.getIntensite());
+        symptome.setDateObservation(data.getDateObservation());
+        return symptomeRepository.save(symptome);
+    }
+
     public void delete(Long id) {
         symptomeRepository.delete(findById(id));
     }
