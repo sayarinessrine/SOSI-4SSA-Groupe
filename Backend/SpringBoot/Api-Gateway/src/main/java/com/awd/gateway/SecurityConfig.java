@@ -30,6 +30,11 @@ public class SecurityConfig {
                         .pathMatchers("/api/bien-etre/**").hasAnyRole("user", "admin")
                         // Service medical : un utilisateur peut prendre et annuler ses rendez-vous
                         .pathMatchers("/api/rendez-vous/**").hasAnyRole("user", "admin")
+                        // Service communaute : un utilisateur cree et rejoint des groupes, publie, commente et reagit
+                        .pathMatchers("/api/groups/**", "/api/posts/**").hasAnyRole("user", "admin")
+                        // Tout le monde peut signaler une publication, seul un admin voit et traite les signalements
+                        .pathMatchers(HttpMethod.POST, "/api/reports").hasAnyRole("user", "admin")
+                        .pathMatchers("/api/reports/**").hasRole("admin")
                         .pathMatchers(HttpMethod.GET, "/api/**").hasAnyRole("user", "admin")
                         .pathMatchers("/api/**").hasRole("admin")
                         .anyExchange().authenticated())

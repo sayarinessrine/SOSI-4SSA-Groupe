@@ -426,6 +426,23 @@
   "webAuthnPolicyPasswordlessAcceptableAaguids" : [ ],
   "webAuthnPolicyPasswordlessExtraOrigins" : [ ],
   "users" : [ {
+    "username" : "ahmed",
+    "firstName" : "Ahmed",
+    "lastName" : "Mansour",
+    "email" : "ahmed@example.com",
+    "emailVerified" : true,
+    "enabled" : true,
+    "credentials" : [ {
+      "type" : "password",
+      "value" : "ahmed123",
+      "temporary" : false
+    } ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "default-roles-sosi" ],
+    "clientRoles" : {
+      "api-gateway" : [ "user" ]
+    }
+  }, {
     "id" : "abdb4445-1313-4db2-990a-895d9a424248",
     "username" : "admin1",
     "firstName" : "Admin",

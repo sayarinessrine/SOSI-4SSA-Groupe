@@ -1,7 +1,8 @@
 # SOSI - docker-compose : tous les services, bases, Eureka, Config Server, Gateway, Keycloak, RabbitMQ et le front.
 # Ordre de demarrage : chaque service attend que ses dependances soient SAINES (healthcheck + condition: service_healthy).
 # Ports : Eureka 8761, Gateway 8087, Keycloak 8180, Config Server 8888, RabbitMQ 15673 (interface), front 4200.
-# Comptes Keycloak : sara/sara123 (user), admin1/admin123 (admin) ; console admin/admin.
+# Comptes Keycloak : voir le tableau "Comptes de test" du README ; console admin/admin.
+# Les services qui ont une ligne "build" sont compiles depuis le code du depot : docker compose up -d --build
 
 services:
   eureka-server:
@@ -30,6 +31,11 @@ services:
         condition: service_healthy
     environment:
     - EUREKA_URL=http://eureka-server:8761/eureka/
+    # Les fichiers sont lus dans le dossier du depot : on les modifie sans reconstruire l'image,
+    # puis POST /actuator/refresh sur le service concerne.
+    - SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCHLOCATIONS=file:/config-repo/
+    volumes:
+    - ./SpringBoot/Config-Server/src/main/resources/config:/config-repo:ro
     healthcheck:
       test:
       - CMD
@@ -122,7 +128,8 @@ services:
     - RABBITMQ_HOST=rabbitmq
     - RABBITMQ_PORT=5672
   api-gateway:
-    image: nessrinesa/sosi-api-gateway:1.0
+    build: ./SpringBoot/Api-Gateway
+    image: nessrinesa/sosi-api-gateway:2.0
     container_name: api-gateway
     ports:
     - 8087:8087
@@ -256,7 +263,8 @@ services:
       retries: 12
       start_period: 20s
   community-service:
-    image: nessrinesa/sosi-community:1.0
+    build: ./community-service
+    image: nessrinesa/sosi-community:2.0
     container_name: community
     ports:
     - 8089:8089
@@ -269,12 +277,25 @@ services:
       mongodb:
         condition: service_healthy
     environment:
-    - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8888
     - SERVER_PORT=8089
-    - MONGODB_URI=mongodb://mongodb:27017/communauty
+    - CONFIG_SERVER_URL=http://config-server:8888
     - EUREKA_URL=http://eureka-server:8761/eureka/
+    - MONGODB_URI=mongodb://mongodb:27017/communaute
+    - JWK_SET_URI=http://keycloak:8180/realms/sosi/protocol/openid-connect/certs
+    - GATEWAY_PUBLIC_URL=http://localhost:8087
+    healthcheck:
+      test:
+      - CMD
+      - bash
+      - -c
+      - exec 3<>/dev/tcp/127.0.0.1/8089
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 40s
   frontend:
-    image: nessrinesa/sosi-frontend:1.0
+    build: ../Frontend/Sosi-Frontend
+    image: nessrinesa/sosi-frontend:2.0
     container_name: frontend
     ports:
     - 4200:80
