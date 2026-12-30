@@ -1,8 +1,15 @@
 package com.mentalhealth.community.repository;
+
 import com.mentalhealth.community.model.Commentaire;
 import org.springframework.data.mongodb.repository.MongoRepository;
-import org.springframework.stereotype.Repository;
-@Repository
+
+import java.util.List;
+
 public interface CommentaireRepository extends MongoRepository<Commentaire, String> {
-    java.util.List<Commentaire> findByPublicationId(String publicationId);
+
+    List<Commentaire> findByPublicationIdOrderByDateCommentaireAsc(String publicationId);
+
+    long countByPublicationId(String publicationId);
+
+    void deleteByPublicationId(String publicationId);
 }
