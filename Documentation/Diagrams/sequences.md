@@ -65,3 +65,56 @@ sequenceDiagram
     C-->>G: 200
   end
 ```
+
+## 5. Groupes conseilles : Communaute vers Bien-etre (OpenFeign + panne)
+
+```mermaid
+sequenceDiagram
+  actor U as Utilisatrice
+  participant G as Gateway
+  participant C as Community Service
+  participant E as Eureka
+  participant W as Bien-etre
+  U->>G: GET /api/groups/recommandes + Bearer
+  G->>C: route lb://community-service
+  C->>C: verifie le jeton JWT
+  C->>E: adresse de wellness-service ?
+  C->>W: GET /api/bien-etre/predictions/mes/derniere (X-User-Id)
+  alt Analyse disponible
+    W-->>C: 200 DISTRESS
+    C-->>U: 200 groupes du theme STRESS_ANXIETE
+  else Aucune analyse
+    W-->>C: 404
+    C-->>U: 200 groupes populaires + invitation au questionnaire
+  else Bien-etre arrete
+    W--xC: indisponible
+    C->>C: BienEtreClientFallback
+    C-->>U: 200 groupes populaires (repli)
+  end
+```
+
+## 6. Signalement et moderation
+
+```mermaid
+sequenceDiagram
+  actor M as Membre
+  actor A as Administrateur
+  participant G as Gateway
+  participant C as Community Service
+  participant S as Config Server
+  participant D as MongoDB
+  S-->>C: seuil de signalements (au demarrage ou apres /actuator/refresh)
+  M->>G: POST /api/reports (role user)
+  G->>C: POST /api/reports
+  C->>D: enregistre le signalement
+  alt Seuil atteint
+    C->>D: publication MASQUEE
+  end
+  C-->>M: 201 Created
+  M->>G: GET /api/reports (role user)
+  G-->>M: 403 Forbidden
+  A->>G: PATCH /api/reports/{id} (role admin)
+  G->>C: PATCH /api/reports/{id}
+  C->>D: publication VISIBLE ou MASQUEE
+  C-->>A: 200 decision enregistree
+```

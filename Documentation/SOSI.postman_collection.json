@@ -20,6 +20,30 @@
     {
       "key": "token_admin",
       "value": ""
+    },
+    {
+      "key": "token_ahmed",
+      "value": ""
+    },
+    {
+      "key": "community",
+      "value": "http://localhost:8089"
+    },
+    {
+      "key": "groupe_nom",
+      "value": "Groupe Postman"
+    },
+    {
+      "key": "groupe_id",
+      "value": ""
+    },
+    {
+      "key": "publication_id",
+      "value": ""
+    },
+    {
+      "key": "signalement_id",
+      "value": ""
     }
   ],
   "item": [
@@ -113,6 +137,52 @@
                 {
                   "key": "password",
                   "value": "admin123"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Token ahmed (role user)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token_ahmed', pm.response.json().access_token);",
+                  "pm.test('200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": "{{keycloak}}/realms/sosi/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "api-gateway"
+                },
+                {
+                  "key": "username",
+                  "value": "ahmed"
+                },
+                {
+                  "key": "password",
+                  "value": "ahmed123"
                 }
               ]
             }
@@ -620,6 +690,921 @@
             "header": [],
             "url": "{{gateway}}/docs/cycle-service/v3/api-docs"
           }
+        },
+        {
+          "name": "OpenAPI du Community Service via Gateway",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/docs/community-service/v3/api-docs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 - Communaute (lancer dans l ordre)",
+      "item": [
+        {
+          "name": "GET groupes sans token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/groups"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 401',()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET signalements avec sara -> 403 (mauvais role)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              }
+            ],
+            "url": "{{gateway}}/api/reports"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 403',()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST groupe (sara)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/groups",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"{{groupe_nom}}\",\n  \"description\": \"Un espace bienveillant pour les r\u00e9visions\",\n  \"theme\": \"STRESS_ANXIETE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('groupe_nom','Groupe Postman '+Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 201',()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('groupe_id', pm.response.json().id);",
+                  "pm.test('sara est admin du groupe',()=>pm.expect(pm.response.json().monRole).to.eql('ADMIN'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST groupe vide -> 400 (Problem Details)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/groups",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 400',()=>pm.response.to.have.status(400));",
+                  "pm.test('champs en erreur',()=>pm.expect(pm.response.json().erreurs).to.have.all.keys('nom','theme'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST groupe avec un nom deja pris -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/groups",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"{{groupe_nom}}\",\n  \"theme\": \"AUTRE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 409',()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET groupes (filtre par theme)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              }
+            ],
+            "url": "{{gateway}}/api/groups?theme=STRESS_ANXIETE"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET groupe par id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_ahmed}}"
+              }
+            ],
+            "url": "{{gateway}}/api/groups/{{groupe_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT groupe avec ahmed -> 403 (pas admin du groupe)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_ahmed}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/groups/{{groupe_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Pirate\",\n  \"theme\": \"AUTRE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 403',()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT groupe (sara)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/groups/{{groupe_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"{{groupe_nom}}\",\n  \"description\": \"Description modifi\u00e9e\",\n  \"theme\": \"BIEN_ETRE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET publications sans etre membre (ahmed) -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_ahmed}}"
+              }
+            ],
+            "url": "{{gateway}}/api/groups/{{groupe_id}}/posts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 403',()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST rejoindre le groupe (ahmed)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_ahmed}}"
+              }
+            ],
+            "url": "{{gateway}}/api/groups/{{groupe_id}}/join"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 201',()=>pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST rejoindre une deuxieme fois -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_ahmed}}"
+              }
+            ],
+            "url": "{{gateway}}/api/groups/{{groupe_id}}/join"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 409',()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET membres",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              }
+            ],
+            "url": "{{gateway}}/api/groups/{{groupe_id}}/members"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST publication (ahmed)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_ahmed}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/posts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"groupeId\": \"{{groupe_id}}\",\n  \"titre\": \"Mes astuces\",\n  \"contenu\": \"Cinq minutes de respiration lente avant chaque \u00e9preuve.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 201',()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('publication_id', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST publication avec un mot interdit -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_ahmed}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/posts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"groupeId\": \"{{groupe_id}}\",\n  \"titre\": \"Test\",\n  \"contenu\": \"Quel idiot\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 422',()=>pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT publication (ahmed)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_ahmed}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/posts/{{publication_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Mes astuces (suite)\",\n  \"contenu\": \"Et pr\u00e9parer son sac la veille.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET publications du groupe",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              }
+            ],
+            "url": "{{gateway}}/api/groups/{{groupe_id}}/posts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST commentaire (sara)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/posts/{{publication_id}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contenu\": \"Merci pour le partage !\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 201',()=>pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET commentaires",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_ahmed}}"
+              }
+            ],
+            "url": "{{gateway}}/api/posts/{{publication_id}}/comments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT reaction (sara)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/posts/{{publication_id}}/reactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SOUTIEN\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST signalement (sara)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/reports",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"publicationId\": \"{{publication_id}}\",\n  \"motif\": \"Propos blessants\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 201',()=>pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST signalement (admin1) : seuil atteint, publication masquee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/reports",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"publicationId\": \"{{publication_id}}\",\n  \"motif\": \"Propos blessants\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 201',()=>pm.response.to.have.status(201));",
+                  "pm.test('publication masqu\u00e9e',()=>pm.expect(pm.response.json().publicationStatut).to.eql('MASQUEE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET signalements en attente (admin1)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": "{{gateway}}/api/reports?statut=EN_ATTENTE"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200',()=>pm.response.to.have.status(200));",
+                  "const s=pm.response.json().find(x=>x.publicationId===pm.collectionVariables.get('publication_id'));",
+                  "pm.collectionVariables.set('signalement_id', s.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH signalement : rejeter, publication de nouveau visible (admin1)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/reports/{{signalement_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accepte\": false\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200',()=>pm.response.to.have.status(200));",
+                  "pm.test('publication visible',()=>pm.expect(pm.response.json().publicationStatut).to.eql('VISIBLE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST questionnaire Bien-etre (sara) : stress eleve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/bien-etre/questionnaires",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stressExperience\": 4,\n  \"anxietyTension\": 4,\n  \"sleepProblems\": 4,\n  \"restlessness\": 4,\n  \"headaches\": 4,\n  \"irritability\": 4,\n  \"concentrationProblems\": 4,\n  \"sadnessLowMood\": 4,\n  \"healthIssues\": 4,\n  \"lonelinessIsolation\": 4,\n  \"academicOverload\": 4,\n  \"peerCompetition\": 4,\n  \"relationshipStress\": 4,\n  \"workEnvironment\": 4,\n  \"lackRelaxationTime\": 4,\n  \"homeEnvironment\": 4,\n  \"classAttendance\": 4,\n  \"weightChanges\": 4\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 201',()=>pm.response.to.have.status(201));",
+                  "pm.test('stress negatif',()=>pm.expect(pm.response.json().predictedStressType).to.eql('DISTRESS'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET groupes conseilles (OpenFeign vers Bien-etre)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              }
+            ],
+            "url": "{{gateway}}/api/groups/recommandes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200',()=>pm.response.to.have.status(200));",
+                  "pm.test('conseil personnalise',()=>pm.expect(pm.response.json().personnalise).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET regles de la communaute (Config Server)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              }
+            ],
+            "url": "{{gateway}}/api/groups/regles"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH archiver le groupe (sara)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/groups/{{groupe_id}}/statut",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"ARCHIVE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE publication (ahmed)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_ahmed}}"
+              }
+            ],
+            "url": "{{gateway}}/api/posts/{{publication_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 204',()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE groupe (sara)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_user}}"
+              }
+            ],
+            "url": "{{gateway}}/api/groups/{{groupe_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 204',()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6 - Config Server : recharger la configuration",
+      "item": [
+        {
+          "name": "POST /actuator/refresh sans token -> 401",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{community}}/actuator/refresh"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 401',()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /actuator/refresh (admin1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": "{{community}}/actuator/refresh"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

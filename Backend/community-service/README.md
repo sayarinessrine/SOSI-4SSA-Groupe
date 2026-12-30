@@ -1,82 +1,138 @@
-# Liaison — Plateforme de soutien en santé mentale
+# Community Service : communauté et groupes de soutien
 
-## 1. Présentation du projet
+Microservice de l'application SOSI. Il permet de créer ou de rejoindre des groupes de soutien,
+de publier, de commenter, de réagir et de signaler un contenu.
 
-Liaison est une plateforme web de soutien en santé mentale.
-Elle permet à des personnes qui traversent des difficultés similaires
-de se retrouver dans des groupes de soutien, d'échanger,
-de se soutenir et de signaler les contenus inappropriés.
+| | |
+|---|---|
+| Nom dans Eureka | `COMMUNITY-SERVICE` |
+| Port | 8089 |
+| Base de données | MongoDB, base `communaute`, utilisée par ce service uniquement |
+| Technologies | Java 21, Spring Boot 3.5.6, Spring Cloud 2025.0.0 |
 
-Le projet est réalisé dans le cadre du module AWD — Validation 1 :
-conception et modélisation d'une architecture microservices.
+## Lancer le service
 
-Problème réel : l'isolement, la difficulté à parler de sa santé mentale
-et le manque d'espaces bienveillants et modérés en ligne.
+Avec tout le projet, depuis le dossier `Backend` :
 
-## 2. Membres de l'équipe
+```
+docker compose up -d --build
+```
 
-| Membre | Microservice | Responsabilité |
-|---|---|---|
-| Sa Har | Community Service | Groupes, publications, commentaires, réactions, signalements |
-| [Prénom 2] | User Service | Utilisateurs, profils |
-| [Prénom 3] | [Service 3] | [À compléter] |
-| [Prénom 4] | [Service 4] | [À compléter] |
+Seul, pour développer (il faut un MongoDB local) :
 
-## 3. Fonctionnalités principales
+```
+docker run -d --name mongo-dev -p 27017:27017 mongo:7
+mvn spring-boot:run
+```
 
-- Créer un groupe de soutien
-- Rejoindre un groupe
-- Voir les membres d'un groupe
-- Publier dans un groupe
-- Commenter une publication
-- Réagir à une publication : soutien, merci, courage
-- Signaler une publication inappropriée
+Tests unitaires (sans Docker ni base) : `mvn test`
 
-## 4. Architecture technique
+## Organisation du code
 
-Architecture microservices :
+| Dossier | Rôle |
+|---|---|
+| `controller` | Reçoit la requête HTTP, valide le DTO (`@Valid`) et choisit le code de retour |
+| `service` | Règles métier |
+| `repository` | Accès à MongoDB (Spring Data) |
+| `model` | Documents MongoDB et énumérations |
+| `dto` | Objets échangés avec le client. Les documents MongoDB ne sortent jamais directement |
+| `client` | Appel OpenFeign vers le service Bien-être, avec sa réponse de repli |
+| `security` | Vérification du jeton JWT et identité de l'utilisateur connecté |
+| `config` | Règles du Config Server, OpenAPI, relais du jeton, données de démonstration |
+| `exception` | Exceptions métier et conversion en Problem Details |
 
-- **Frontend** : interface utilisateur, 1 seule entrée
-- **API Gateway** : point d'entrée unique, route vers les services
-- **Eureka** : annuaire des services, enregistrement dynamique
-- **Config Server** : configuration centralisée
-- **Keycloak** : authentification JWT via Gateway
-- **Microservices** : un service par capacité métier
-- **Base par service** : chaque service a sa propre base, pas de base partagée
-- **Docker** : conteneurisation
+## Données
 
-### Mon microservice : Community Service
+| Collection | Champs |
+|---|---|
+| `groupes` | id, nom (unique), description, theme, statut, createurId, dateCreation |
+| `membres_groupe` | id, groupeId, utilisateurId, role, dateAdhesion |
+| `publications` | id, groupeId, auteurId, titre, contenu, statut, datePublication, dateModification |
+| `commentaires` | id, publicationId, auteurId, contenu, dateCommentaire |
+| `reactions` | id, publicationId, utilisateurId, type |
+| `signalements` | id, publicationId, signaleurId, motif, statut, dateSignalement |
 
-- **Responsabilité** : groupes de soutien uniquement
-- **Entités** : Groupe, MembreGroupe, Publication, Commentaire, Reaction, Signalement
-- **Base de données** : 【entity-MongoDB¦canonical_name=MongoDB】
-    - Justification : données souples, publications / commentaires / réactions
-      à schéma variable, pas de jointures, 1 base par service.
-- **Port** : 8085
-- **Communication** : synchrone OpenFeign vers User Service
-  pour vérifier que le créateur / auteur existe.
-  Fallback si User est indisponible : on journalise et on continue
-  en mode dégradé.
+Des index uniques empêchent les doublons : une adhésion par groupe, une réaction et un signalement par publication,
+pour chaque utilisateur.
 
-### API REST — Community Service
+Pourquoi MongoDB : les contenus sont des textes dont la forme peut évoluer (image, sondage) sans migration de tables,
+et on les lit par identifiant de groupe ou de publication, sans jointure complexe.
+Les commentaires et les réactions ont leur propre collection, car ils peuvent être nombreux et arriver en même temps.
 
-| Méthode | URI | Description | Code |
+## API (toujours par la Gateway : `http://localhost:8087`)
+
+| Méthode | Route | Description | Codes |
 |---|---|---|---|
-| GET | /api/groups | Lister les groupes | 200 |
-| POST | /api/groups | Créer un groupe | 201 |
-| GET | /api/groups/{id} | Voir un groupe | 200 / 404 |
-| POST | /api/groups/{id}/join | Rejoindre un groupe | 201 |
-| GET | /api/groups/{id}/members | Membres d'un groupe | 200 |
-| GET | /api/groups/{id}/posts | Publications d'un groupe | 200 |
-| POST | /api/posts | Créer une publication | 201 |
-| GET | /api/posts/{id} | Voir une publication | 200 / 404 |
-| POST | /api/posts/{id}/comments | Ajouter un commentaire | 201 |
-| GET | /api/posts/{id}/comments | Lister les commentaires | 200 |
-| POST | /api/posts/{id}/reactions | Ajouter une réaction | 201 |
-| GET | /api/posts/{id}/reactions | Lister les réactions | 200 |
-| POST | /api/reports | Signaler une publication | 201 |
-| GET | /api/reports | Lister les signalements | 200 |
+| GET | `/api/groups?theme=` | Lister les groupes | 200 |
+| GET | `/api/groups/{id}` | Voir un groupe | 200, 404 |
+| POST | `/api/groups` | Créer un groupe | 201, 400, 409 |
+| PUT | `/api/groups/{id}` | Modifier un groupe | 200, 400, 403, 404, 409 |
+| PATCH | `/api/groups/{id}/statut` | Archiver ou réactiver | 200, 400, 403, 404 |
+| DELETE | `/api/groups/{id}` | Supprimer le groupe et son contenu | 204, 403, 404 |
+| POST | `/api/groups/{id}/join` | Rejoindre | 201, 404, 409 |
+| GET | `/api/groups/{id}/members` | Membres | 200, 403, 404 |
+| DELETE | `/api/groups/{id}/members/{utilisateurId}` | Quitter ou exclure | 204, 403, 404, 409 |
+| GET | `/api/groups/{id}/posts` | Publications du groupe | 200, 403, 404 |
+| GET | `/api/groups/recommandes` | Groupes conseillés (OpenFeign) | 200 |
+| GET | `/api/groups/regles` | Règles fournies par le Config Server | 200 |
+| POST | `/api/posts` | Publier | 201, 400, 403, 404, 409, 422 |
+| GET, PUT, DELETE | `/api/posts/{id}` | Voir, modifier, supprimer | 200 ou 204, 400, 403, 404, 409, 422 |
+| GET, POST | `/api/posts/{id}/comments` | Lire, commenter | 200 ou 201, 400, 403, 404, 409, 422 |
+| DELETE | `/api/posts/{id}/comments/{commentaireId}` | Supprimer un commentaire | 204, 403, 404 |
+| GET, PUT, DELETE | `/api/posts/{id}/reactions` | Lire, réagir, retirer sa réaction | 200 ou 204, 400, 403, 404, 409 |
+| POST | `/api/reports` | Signaler une publication | 201, 400, 403, 404, 409 |
+| GET | `/api/reports?statut=` | Lister les signalements (admin) | 200, 403 |
+| PATCH | `/api/reports/{id}` | Accepter ou rejeter (admin) | 200, 400, 403, 404, 409 |
 
-Codes : 200 OK, 201 Created, 400 Bad Request, 404 Not Found, 500 Internal Server Error.
+Sans jeton valide, toutes ces routes répondent 401.
 
-## 5. Structure du dépôt
+Documentation Swagger : http://localhost:8087/swagger-ui.html, puis choisir **Community Service** en haut à droite.
+
+## Règles métier
+
+- Le créateur d'un groupe en devient membre, avec le rôle `ADMIN` du groupe. Il ne peut pas le quitter.
+- Seuls les membres voient les publications et la liste des membres, et peuvent participer.
+- Seul l'auteur modifie sa publication. L'auteur ou un administrateur du groupe peut la supprimer.
+- Un groupe archivé est en lecture seule.
+- Une publication ou un commentaire avec un mot interdit est refusé (422).
+- Quand le nombre de signalements atteint le seuil, la publication est masquée. Un administrateur décide ensuite.
+
+## Sécurité
+
+Le jeton JWT de Keycloak est vérifié deux fois : par la Gateway, puis par ce service.
+Un appel direct sur le port 8089 sans jeton est donc refusé (401).
+L'auteur d'une action est toujours lu dans le jeton (`preferred_username`), jamais dans la requête.
+
+Deux niveaux de rôles, à ne pas confondre :
+
+- rôles Keycloak `user` et `admin`, valables sur toute la plateforme ;
+- rôles `MEMBRE` et `ADMIN` à l'intérieur d'un groupe, enregistrés dans MongoDB.
+
+## Communication avec les autres services
+
+`GET /api/groups/recommandes` appelle le service Bien-être (`wellness-service`) avec OpenFeign, par son nom Eureka,
+pour lire la dernière analyse de stress de l'utilisateur et lui conseiller des groupes adaptés.
+Si le service Bien-être est arrêté, la réponse de repli propose les groupes les plus populaires.
+
+Le choix du synchrone est volontaire : on a besoin de l'analyse tout de suite pour construire la réponse.
+
+## Configuration centralisée
+
+Le fichier `Backend/SpringBoot/Config-Server/src/main/resources/config/community-service.properties` contient
+le message d'accueil, le seuil de signalements et les mots interdits. Pour changer une règle sans redémarrer :
+
+1. modifier et enregistrer ce fichier ;
+2. envoyer `POST http://localhost:8089/actuator/refresh` avec le jeton d'un administrateur ;
+3. vérifier avec `GET http://localhost:8087/api/groups/regles`.
+
+`ReglesCommunaute` porte l'annotation `@RefreshScope` : c'est elle qui permet de recharger les valeurs `@Value`.
+
+## Écarts par rapport à la validation 1
+
+| Prévu | Réalisé | Raison |
+|---|---|---|
+| OpenFeign vers `user-service`, pour vérifier que l'auteur existe | OpenFeign vers le service Bien-être, pour conseiller des groupes | Les comptes sont dans Keycloak : il n'y a pas de service utilisateur, et le jeton prouve déjà l'identité |
+| Identité envoyée dans la requête | Identité lue dans le jeton | Personne ne peut agir au nom d'un autre |
+| Lecture et création seulement | CRUD complet, archivage, départ et exclusion | Gérer tout le cycle de vie d'un groupe |
+| Signalements enregistrés, sans suite | Masquage automatique et décision d'un administrateur | Protéger les membres |
+| Port 8085 | Port 8089 | 8085 est utilisé par le service Médical |

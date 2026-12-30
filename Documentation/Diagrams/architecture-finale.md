@@ -13,7 +13,9 @@ flowchart LR
   GW -->|lb://community-service| CO[Communaute :8089<br/>MongoDB]
   GW -->|lb://wellness-service| WE[Bien-etre Symfony :8000<br/>MySQL]
   CFG[Config Server :8888] -.-> CY
+  CFG -.->|regles de moderation| CO
   CY -->|OpenFeign| AD
+  CO -->|OpenFeign, repli si panne| WE
   CY -->|RabbitMQ symptomeQueue| RB[(RabbitMQ)]
   RB --> ME
   GW -->|JWT valide| KC
