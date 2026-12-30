@@ -1,38 +1,64 @@
-# Mental Health — Projet AWD — Validation 1
+# SOSI - Application de sante et de bien-etre (4SSA7, ESPRIT)
 
-Projet académique — ESPRIT — Applications Web Distribuées — 2026/2027
-Mini-projet : Validation 1 — Présentation du projet et modélisation microservices
+Architecture microservices : Spring Boot, Symfony, Eureka, Config Server, API Gateway, Keycloak, RabbitMQ, Docker Compose.
 
-## Sujet
-Application de santé mentale et de bien-être : aide à l'écoute, groupes de soutien,
-suivi, et mise en relation. Ce dépôt contient la conception validée avant développement.
+## Lancer le projet
 
-## Structure imposée par la grille
+Prerequis : Docker Desktop.
+
 ```
-MentalHealth/
-├── Backend/
-│   └── community-service/      <- Mon microservice (Sa Har)
-├── Frontend/
-│   └── index.html
-├── Documentation/
-│   ├── Presentation/
-│   └── Diagrams/
-└── README.md
+cd Backend
+docker compose up -d
 ```
 
-## Mon microservice — Community Service
-Communauté et groupes de soutien : groupes, membres, publications, commentaires,
-réactions, signalements. Base MongoDB `communauty`, port 8085, nom Eureka `community-service`.
+Attendre 2 a 3 minutes (demarrage ordonne par healthchecks), puis `docker compose ps`.
+Arret : `docker compose down`.
 
-## Équipe
-Voir Documentation/Presentation — chaque membre présente son microservice (10 min équipe + 10 min questions).
+## Adresses et ports
 
-## Lancement (Validation 1 : projet créé, il démarre)
-```bash
-cd Backend/community-service
-./mvnw spring-boot:run
-# ou lancer CommunityServiceApplication depuis l'IDE
-```
-MongoDB : `mongodb://localhost:27018/communauty`
-Eureka commun : `http://localhost:8761/eureka/`
-Gateway commune : `http://localhost:8080`
+| Element | URL |
+|---|---|
+| Frontend (tous les services) | http://localhost:4200 |
+| API Gateway | http://localhost:8087 |
+| Swagger UI via Gateway | http://localhost:8087/swagger-ui.html |
+| Eureka | http://localhost:8761 |
+| Keycloak (admin / admin) | http://localhost:8180 |
+| Config Server | http://localhost:8888 |
+| RabbitMQ (guest / guest) | http://localhost:15673 |
+
+Services : Cycle 8091, Medical 8085, Traitements 8086, Aide/Don 8084, Communaute 8089, Bien-etre (Symfony) 8088 (8000 dans le reseau Docker).
+Le frontend appelle les APIs uniquement par la Gateway.
+
+## Comptes de test (realm `sosi`)
+
+| Utilisateur | Mot de passe | Role |
+|---|---|---|
+| sara | sara123 | user (lecture, rendez-vous, bien-etre) |
+| admin1 | admin123 | admin (ecriture complete) |
+
+Token : `POST http://localhost:8180/realms/sosi/protocol/openid-connect/token` (grant_type=password, client_id=api-gateway).
+
+## Contenu du depot
+
+- `Backend/` : microservices, Eureka, Gateway, Config Server, `docker-compose.yml`
+- `Frontend/Sosi-Frontend` : front unique (navbar vers tous les services)
+- `Documentation/Diagrams` : architecture finale et diagrammes de sequence
+- `Documentation/SOSI.postman_collection.json` : collection Postman
+- `Documentation/sosi-realm.json` : export du realm Keycloak
+- `Documentation/Presentation` : support de presentation
+
+## Securite
+
+Gateway : JWT valide par Keycloak. Sans token : 401. GET sur `/api/**` : roles user et admin. Ecritures : admin, sauf `/api/rendez-vous/**` et `/api/bien-etre/**` (user et admin).
+
+## Communication entre services
+
+OpenFeign : Cycle vers Aide/Don (par nom via Eureka, erreur 503 geree). RabbitMQ : `symptomeQueue` (Cycle vers Medical).
+
+## Changements par rapport a la validation 1
+
+- Service Bien-etre refait en Symfony 6.4, enregistre dans Eureka par l'API REST.
+- Front unique remplacant les fronts separes.
+- Swagger du Cycle Service accessible via la Gateway.
+- Healthchecks et `depends_on: service_healthy` dans le compose.
+- Realm Keycloak exporte sans les utilisateurs (voir comptes ci-dessus).
