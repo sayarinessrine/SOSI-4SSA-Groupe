@@ -28,8 +28,9 @@ export class ToastService {
       case 0: return 'Gateway inaccessible.';
       case 400: return detail ? 'Données invalides : ' + detail : 'Données invalides (vérifiez le formulaire).';
       case 401: return 'Session expirée : reconnectez-vous.';
-      case 403: return "Action refusée : réservée à l'administrateur (rôle admin).";
+      case 403: return detail ?? "Action refusée : réservée à l'administrateur (rôle admin).";
       case 404: return detail ?? 'Élément introuvable.';
+      case 409: case 422: return detail ?? 'Action impossible.';
       case 503: return 'Service indisponible (non enregistré dans Eureka ?).';
       default: return 'Erreur ' + err.status + (detail ? ' : ' + detail : '.');
     }

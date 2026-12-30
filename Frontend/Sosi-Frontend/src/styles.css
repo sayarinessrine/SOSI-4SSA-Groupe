@@ -53,9 +53,10 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px 20px 32px; }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
 label { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; }
 label.inline { display: flex; align-items: center; gap: 8px; }
-input, select { padding: 10px 12px; border: 1px solid #d8c7de; border-radius: 8px; font-size: 1rem; background: #fff; width: 100%; }
+input, select, textarea { padding: 10px 12px; border: 1px solid #d8c7de; border-radius: 8px; font-size: 1rem; background: #fff; width: 100%; }
 input[type=range] { padding: 0; accent-color: var(--pink); }
-input:focus, select:focus { outline: 2px solid #b4326e55; border-color: var(--pink); }
+textarea { font-family: inherit; resize: vertical; }
+input:focus, select:focus, textarea:focus { outline: 2px solid #b4326e55; border-color: var(--pink); }
 .login { max-width: 400px; margin: 32px auto; }
 .search { max-width: 480px; }
 
@@ -67,6 +68,10 @@ input:focus, select:focus { outline: 2px solid #b4326e55; border-color: var(--pi
 .btn.ghost { background: transparent; border-color: var(--pink); color: var(--pink); }
 .btn.danger { background: #fff; border-color: var(--ko); color: var(--ko); }
 .btn.light { background: transparent; border-color: #fff; color: #fff; }
+
+/* communauté */
+.texte { white-space: pre-line; overflow-wrap: anywhere; margin: 8px 0; }
+.lien { border: 0; background: none; color: var(--ko); cursor: pointer; padding: 2px 6px; font-size: .85rem; }
 
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1f6f3a; color: #fff; padding: 12px 18px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.25); max-width: 90vw; z-index: 20; }
 .toast.ko { background: var(--ko); }

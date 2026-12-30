@@ -15,7 +15,7 @@ export interface ServiceDef {
   icon: string;
   eureka: string;               // nom dans Eureka
   description: string;
-  tabs: Tab[];                  // vide pour Cycle (page dediee avec CRUD complet)
+  tabs: Tab[];                  // vide pour Cycle et Communaute (pages dediees avec CRUD complet)
 }
 
 export const SERVICES: ServiceDef[] = [
@@ -51,12 +51,5 @@ export const SERVICES: ServiceDef[] = [
       { label: 'Statistiques', path: '/api/aide-don/statistiques' },
     ] },
   { key: 'communaute', route: 'communaute', label: 'Communauté', icon: '👥', eureka: 'COMMUNITY-SERVICE',
-    description: 'Groupes de soutien, membres et publications.',
-    tabs: [
-      { label: 'Groupes de soutien', path: '/api/groups', idField: 'id',
-        details: [
-          { label: 'Membres', path: '/api/groups/{id}/members' },
-          { label: 'Publications', path: '/api/groups/{id}/posts' },
-        ] },
-    ] },
+    description: 'Groupes de soutien, publications, commentaires, réactions et modération (CRUD complet).', tabs: [] },
 ];
