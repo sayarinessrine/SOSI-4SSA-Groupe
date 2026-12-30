@@ -153,6 +153,8 @@ services:
       timeout: 5s
       retries: 12
       start_period: 20s
+    volumes:
+    - postgres_treatments_data:/var/lib/postgresql/data
   treatments-service:
     image: nessrinesa/sosi-treatments:1.0
     container_name: treatments
@@ -188,6 +190,8 @@ services:
       timeout: 5s
       retries: 12
       start_period: 20s
+    volumes:
+    - postgres_aide_data:/var/lib/postgresql/data
   aide-don-service:
     image: nessrinesa/sosi-aide-don:1.0
     container_name: aide-don
@@ -317,3 +321,5 @@ volumes:
   mysql_data: null
   mongo_data: null
   mysql_bien_etre_data: null
+  postgres_treatments_data: null
+  postgres_aide_data: null
