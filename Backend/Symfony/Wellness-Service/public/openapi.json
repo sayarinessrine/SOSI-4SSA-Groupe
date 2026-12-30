@@ -1,0 +1,446 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Wellness Service (Symfony) - Bien-etre",
+    "version": "1.0",
+    "description": "Analyse du niveau de stress. Appels via la Gateway avec un token Keycloak. L'identite vient des en-tetes X-User-Id / X-User-Role ajoutes par la Gateway."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8087",
+      "description": "API Gateway"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Questionnaires"
+    },
+    {
+      "name": "Predictions"
+    },
+    {
+      "name": "Statistiques"
+    }
+  ],
+  "paths": {
+    "/api/bien-etre/questionnaires": {
+      "post": {
+        "tags": [
+          "Questionnaires"
+        ],
+        "summary": "Soumettre un questionnaire (18 indicateurs de 1 a 5)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Questionnaire"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Prediction creee",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prediction"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Donnees invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token absent ou invalide"
+          }
+        }
+      }
+    },
+    "/api/bien-etre/questionnaires/mes": {
+      "get": {
+        "tags": [
+          "Questionnaires"
+        ],
+        "summary": "Mes questionnaires",
+        "responses": {
+          "200": {
+            "description": "Liste"
+          },
+          "401": {
+            "description": "Non authentifie"
+          }
+        }
+      }
+    },
+    "/api/bien-etre/predictions/mes": {
+      "get": {
+        "tags": [
+          "Predictions"
+        ],
+        "summary": "Mes predictions",
+        "responses": {
+          "200": {
+            "description": "Liste",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Prediction"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non authentifie"
+          }
+        }
+      }
+    },
+    "/api/bien-etre/predictions/mes/derniere": {
+      "get": {
+        "tags": [
+          "Predictions"
+        ],
+        "summary": "Ma derniere prediction",
+        "responses": {
+          "200": {
+            "description": "Prediction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prediction"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Aucune prediction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bien-etre/predictions/mes/evolution": {
+      "get": {
+        "tags": [
+          "Predictions"
+        ],
+        "summary": "Evolution du score de stress",
+        "responses": {
+          "200": {
+            "description": "Tendance (STABLE, EN_BAISSE, EN_HAUSSE, PAS_ASSEZ_DE_DONNEES)"
+          }
+        }
+      }
+    },
+    "/api/bien-etre/predictions/{id}": {
+      "get": {
+        "tags": [
+          "Predictions"
+        ],
+        "summary": "Detail d'une prediction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Prediction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prediction"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Prediction d'un autre utilisateur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Predictions"
+        ],
+        "summary": "Supprimer une prediction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Supprimee"
+          },
+          "403": {
+            "description": "Interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bien-etre/statistiques": {
+      "get": {
+        "tags": [
+          "Statistiques"
+        ],
+        "summary": "Statistiques globales (admin)",
+        "responses": {
+          "200": {
+            "description": "totalAnalyses, analysesParType, scoreStressMoyen"
+          },
+          "403": {
+            "description": "Reserve au role admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Questionnaire": {
+        "type": "object",
+        "required": [
+          "stressExperience",
+          "anxietyTension",
+          "sleepProblems",
+          "restlessness",
+          "headaches",
+          "irritability",
+          "concentrationProblems",
+          "sadnessLowMood",
+          "healthIssues",
+          "lonelinessIsolation",
+          "academicOverload",
+          "peerCompetition",
+          "relationshipStress",
+          "workEnvironment",
+          "lackRelaxationTime",
+          "homeEnvironment",
+          "classAttendance",
+          "weightChanges"
+        ],
+        "properties": {
+          "stressExperience": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "anxietyTension": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "sleepProblems": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "restlessness": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "headaches": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "irritability": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "concentrationProblems": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "sadnessLowMood": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "healthIssues": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "lonelinessIsolation": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "academicOverload": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "peerCompetition": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "relationshipStress": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "workEnvironment": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "lackRelaxationTime": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "homeEnvironment": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "classAttendance": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "weightChanges": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "HOMME",
+              "FEMME"
+            ]
+          },
+          "age": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 100
+          }
+        }
+      },
+      "Prediction": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "scoreStress": {
+            "type": "number"
+          },
+          "recommendations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Erreur": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
