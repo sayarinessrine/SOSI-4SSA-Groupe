@@ -159,7 +159,7 @@
             "url": "{{gateway}}/api/hopitaux",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nom\": \"Hopital Test\",\n  \"ville\": \"Tunis\"\n}"
+              "raw": "{\n  \"nom\": \"Hopital Test\",\n  \"adresse\": \"Rue Test, Tunis\",\n  \"tel\": \"70 000 000\",\n  \"serviceUrgenceDispo\": true\n}"
             }
           },
           "event": [
@@ -191,7 +191,7 @@
             "url": "{{gateway}}/api/hopitaux",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nom\": \"Hopital Test\",\n  \"ville\": \"Tunis\"\n}"
+              "raw": "{\n  \"nom\": \"Hopital Test\",\n  \"adresse\": \"Rue Test, Tunis\",\n  \"tel\": \"70 000 000\",\n  \"serviceUrgenceDispo\": true\n}"
             }
           }
         },
